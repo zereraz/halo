@@ -180,3 +180,56 @@ def build_text_row_processor(
         return {"input_ids": ids, "attention_mask": [1] * len(ids)}
 
     return process_row
+
+
+def build_batched_text_row_processor(
+    tokenizer: PreTrainedTokenizer,
+    max_length: int,
+    text_field: str = "text",
+    append_eos: bool = True,
+    truncate: bool = True,
+    include_attention_mask: bool = True,
+) -> Callable[[dict[str, list[Any]]], dict[str, list[Any]]]:
+    """Batched raw-text processor that drops empty/non-str rows in-place and encodes once per batch.
+    Produces identical ``input_ids`` (and ``attention_mask`` when requested) to :func:`build_text_row_processor`
+    followed by filtering."""
+    eos_id = tokenizer.eos_token_id
+    add_eos = append_eos and eos_id is not None
+    cap = (max_length - 1 if add_eos else max_length) if truncate else None
+    use_fast_backend = bool(getattr(tokenizer, "is_fast", False) and hasattr(tokenizer, "_tokenizer"))
+    use_hf_batch = not use_fast_backend and hasattr(tokenizer, "batch_encode_plus")
+
+    def process_batch(batch: dict[str, list[Any]]) -> dict[str, list[Any]]:
+        empty = {"input_ids": [], "attention_mask": []} if include_attention_mask else {"input_ids": []}
+        texts = batch.get(text_field)
+        if not texts:
+            return empty
+        valid_texts = [t for t in texts if isinstance(t, str) and t]
+        if not valid_texts:
+            return empty
+        if use_fast_backend:
+            encoded = [enc.ids for enc in tokenizer._tokenizer.encode_batch_fast(valid_texts, add_special_tokens=False)]
+        elif use_hf_batch:
+            encoded = tokenizer(
+                valid_texts,
+                add_special_tokens=False,
+                truncation=False,
+                return_attention_mask=False,
+                return_token_type_ids=False,
+            )["input_ids"]
+        else:
+            encoded = [tokenizer(t, add_special_tokens=False, truncation=False)["input_ids"] for t in valid_texts]
+
+        input_ids: list[list[int]] = []
+        for ids in encoded:
+            if cap is not None and len(ids) > cap:
+                ids = ids[:cap]
+            if add_eos:
+                ids = [*ids, eos_id] if not use_fast_backend else (ids.append(eos_id) or ids)
+            if ids:
+                input_ids.append(ids)
+        if include_attention_mask:
+            return {"input_ids": input_ids, "attention_mask": [[1] * len(ids) for ids in input_ids]}
+        return {"input_ids": input_ids}
+
+    return process_batch

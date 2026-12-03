@@ -23,23 +23,23 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "opt-mistral"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks: ["modal"]
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Batched encode_batch_fast raw-text tokenization with fused rejection filter and zero-copy attention_mask skip"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Text-mode preprocessing now tokenizes a split through a batched map (build_batched_text_row_processor in halo/data/pipeline/text_rows.py, 1,024 rows per call, wired in halo/data/preprocessed/tokenization.py) instead of one tokenizer call per row, using tokenizer._tokenizer.encode_batch_fast when available, dropping empty and non-string rows inside the map instead of in a second dataset.filter pass, and skipping attention_mask allocation when pack_sequences=True (since coordinated_pack drops attention_mask immediately and tokenization digests input_ids only). Emitted input_ids are bit-identical to the per-row path, which batch_digests verifies over every row, and chat-mode preprocessing is untouched."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,10 +54,10 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
-  gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  command: "python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16"  # ONE command that reproduces your result
+  config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"  # path of the configuration it uses, if any
+  gpus: 1           # GPUs it needs, 1 to 8, on one node (1 for a data-processing or tokenization row)
+  hardware: "PENDING_CPU16_BENCHMARK: 16 pinned CPUs of a Modal CPU container; the row records no GPU"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
   minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
@@ -68,18 +68,18 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
+  metric: "text tokens per second"        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "text-tokens/s"
+  baseline: null    # PENDING_CPU16_BENCHMARK: headline number WITHOUT your change (base commit, or the base model)
+  value: null       # PENDING_CPU16_BENCHMARK: the same WITH it
+  repeats: 3        # how many times you measured each side. At least 3.
   seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "PENDING_CPU16_BENCHMARK: reference row mistral-small-4-tokenization-cpu16, 16 pinned CPUs, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775. Replaced by the result: block that compare.py report prints."    # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points: []        # PENDING_CPU16_BENCHMARK: - {label: "whole sample", baseline: <base>, value: <head>}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -89,11 +89,11 @@ optimization:
   # A reference row gives it (README, "Measuring an optimization").
   # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
   # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: ""
+  category: "tokenization"
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
-  dataset: ""
-  subset: ""
+  dataset: "HuggingFaceFW/fineweb-edu"
+  subset: "sample-10BT"
   dataset_reason: ""
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
@@ -120,7 +120,7 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "Modal: the official 16-CPU compare.py measurement of this change (mistral-small-4-tokenization-cpu16 and mistral-small-4-data-processing-cpu16, 6 measured launches each) ran in a Modal CPU container on the public Halo 1.3.0 image."          # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -150,16 +150,16 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "TODO_PUBLIC_WRITEUP_URL"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: []       # PENDING_CPU16_BENCHMARK: competition/artifacts/mistral-small-4-tokenization-cpu16.result.json, copied from the run
+agents: [{name: "Antigravity", model: "Gemini 3 Pro"}]          # coding agents used: - {name: "Claude Code", model: "..."}
+notes: "The same change also speeds the mistral-small-4-data-processing-cpu16 row, whose packed bake runs through the same tokenize stage; this submission claims the tokenization category because the diff is the tokenize stage itself. Measured CPU-only: 16 pinned CPUs of a Modal CPU container, no GPU, public Halo 1.3.0 image; the row records no GPU type."           # free form: anything else the judges should know
+limitations: "Text mode only: chat-template preprocessing still maps row by row. One batch of 1,024 documents is tokenized at a time, so peak memory holds that batch's raw texts and their ids; a corpus of very long documents would raise peak RSS. Not tested: chat mode, a corpus whose documents exceed max_length under packing, and multi-node preprocessing."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "mistralai/Mistral-Small-4-119B-2603", reference_row: "mistral-small-4-tokenization-cpu16"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
