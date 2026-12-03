@@ -1,0 +1,51 @@
+# Optional 8-minute LoRA SFT warm-up on 1x RTX PRO 6000 Blackwell.
+# Launch: python scripts/training/sft.py competition/ft_agent/configs/sft_warmup.yaml --report_to=none
+
+model_name_or_path: Qwen/Qwen3-4B-Instruct-2507
+attn_implementation: sdpa
+
+dataset:
+  - data/toolguard_sft_warmup.jsonl
+conversation_field: messages
+tools_field: tools
+assistant_message_template: "<|im_start|>assistant\n"
+test_size: 0.05
+
+use_peft: true
+lora_r: 32
+lora_alpha: 64
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+num_train_epochs: 1.0
+gradient_accumulation_steps: 4
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 5.0e-05
+lr_scheduler_type: cosine
+warmup_steps: 16
+
+max_length: 3072
+packing: true
+
+output_dir: checkpoints/toolguard-4b-sft-warmup
+eval_strategy: steps
+eval_steps: 50
+save_total_limit: 2
+save_only_model: true
+
+seed: 42
+data_seed: 42
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2

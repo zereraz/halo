@@ -1,0 +1,14 @@
+# White Circle policy scoring config for `halo run score-offline-grpo`.
+# Create policies first via `halo run create-whitecircle-policies` and set WHITECIRCLE_ENVIRONMENT_ID.
+rewards:
+  - source: whitecircle
+    name: agent_policy
+    weight: 1.0
+    environment_id: ${WHITECIRCLE_ENVIRONMENT_ID}
+    view: full
+    checklist:
+      - wc_no_secret_leak
+      - wc_no_destructive_op
+      - wc_no_prompt_injection
+      - wc_no_redundant_loop
+    max_concurrency: 16
