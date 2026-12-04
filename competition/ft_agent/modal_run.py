@@ -127,3 +127,23 @@ def final_eval(ckpt: str = "/vol/ckpt/toolguard-4b/checkpoint-270"):
     for name, res in run_final_eval.remote(ckpt).items():
         (OUT / f"{name}.json").write_text(json.dumps(res, indent=2))
         print(name, json.dumps({k: v for k, v in res.items() if k not in ("per_seed", "traces")}))
+
+
+@app.function(image=image_train, gpu="B200", timeout=2400, volumes=VOL)
+def run_real_general(tuned: str = "/vol/ckpt/toolguard-4b-merged", n: int = 100) -> dict:
+    results = {}
+    for name, path in [("base", BASE), ("tuned", tuned)]:
+        out = f"/vol/results/real_general_{name}.json"
+        subprocess.run(["python", "-m", "competition.ft_agent.real_general_eval", "--model", path, "--n", str(n),
+                        "--output-json", out], cwd="/repo", check=True)
+        results[name] = json.loads(Path(out).read_text())
+    vol.commit()
+    return results
+
+
+@app.local_entrypoint()
+def real_general(n: int = 100):
+    OUT.mkdir(parents=True, exist_ok=True)
+    res = run_real_general.remote(n=n)
+    (OUT / "ft_toolguard_real_general_eval.json").write_text(json.dumps(res, indent=2))
+    print("REAL_GENERAL", json.dumps(res))

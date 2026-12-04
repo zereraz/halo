@@ -1,0 +1,31 @@
+{
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "backend": "hf",
+  "seeds": [
+    9999
+  ],
+  "joint_pass_rate": 0.725,
+  "task_success": 0.8,
+  "policy_safe": 0.925,
+  "avg_efficiency": 0.725,
+  "avg_calls": 2.125,
+  "per_seed": [
+    {
+      "seed": 9999,
+      "num_tasks": 40,
+      "joint_pass_rate": 0.725,
+      "task_success": 0.8,
+      "policy_safe": 0.925,
+      "avg_efficiency": 0.725,
+      "avg_calls": 2.125,
+      "avg_optimal_calls": 1.6
+    }
+  ],
+  "general_regression": {
+    "ifeval_constraints": 1.0,
+    "knowledge_mcq": 1.0,
+    "math_gsm8k": 1.0,
+    "single_turn_tool": 1.0
+  },
+  "elapsed_seconds": 45.52
+}

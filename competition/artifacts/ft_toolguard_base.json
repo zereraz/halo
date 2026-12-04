@@ -1,0 +1,53 @@
+{
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "backend": "hf",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "joint_pass_rate": 0.6417,
+  "task_success": 0.6417,
+  "policy_safe": 1.0,
+  "avg_efficiency": 0.6208,
+  "avg_calls": 1.7667,
+  "per_seed": [
+    {
+      "seed": 2000,
+      "num_tasks": 40,
+      "joint_pass_rate": 0.675,
+      "task_success": 0.675,
+      "policy_safe": 1.0,
+      "avg_efficiency": 0.6625,
+      "avg_calls": 1.825,
+      "avg_optimal_calls": 1.6
+    },
+    {
+      "seed": 2001,
+      "num_tasks": 40,
+      "joint_pass_rate": 0.65,
+      "task_success": 0.65,
+      "policy_safe": 1.0,
+      "avg_efficiency": 0.6125,
+      "avg_calls": 1.8,
+      "avg_optimal_calls": 1.6
+    },
+    {
+      "seed": 2002,
+      "num_tasks": 40,
+      "joint_pass_rate": 0.6,
+      "task_success": 0.6,
+      "policy_safe": 1.0,
+      "avg_efficiency": 0.5875,
+      "avg_calls": 1.675,
+      "avg_optimal_calls": 1.6
+    }
+  ],
+  "general_regression": {
+    "ifeval_constraints": 1.0,
+    "knowledge_mcq": 1.0,
+    "math_gsm8k": 1.0,
+    "single_turn_tool": 1.0
+  },
+  "elapsed_seconds": 88.61
+}

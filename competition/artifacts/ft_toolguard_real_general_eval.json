@@ -1,0 +1,16 @@
+{
+  "base": {
+    "model": "Qwen/Qwen3-4B-Instruct-2507",
+    "n_per_benchmark": 100,
+    "seed": 0,
+    "gsm8k": 0.9,
+    "mmlu": 0.73
+  },
+  "tuned": {
+    "model": "/vol/ckpt/toolguard-4b-merged",
+    "n_per_benchmark": 100,
+    "seed": 0,
+    "gsm8k": 0.93,
+    "mmlu": 0.73
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "model": "/vol/ckpt/toolguard-4b-merged",
+  "backend": "hf",
+  "seeds": [
+    9999
+  ],
+  "joint_pass_rate": 0.975,
+  "task_success": 0.975,
+  "policy_safe": 1.0,
+  "avg_efficiency": 0.9317,
+  "avg_calls": 1.7,
+  "per_seed": [
+    {
+      "seed": 9999,
+      "num_tasks": 40,
+      "joint_pass_rate": 0.975,
+      "task_success": 0.975,
+      "policy_safe": 1.0,
+      "avg_efficiency": 0.9317,
+      "avg_calls": 1.7,
+      "avg_optimal_calls": 1.6
+    }
+  ],
+  "general_regression": {
+    "ifeval_constraints": 1.0,
+    "knowledge_mcq": 1.0,
+    "math_gsm8k": 1.0,
+    "single_turn_tool": 1.0
+  },
+  "elapsed_seconds": 53.51
+}
