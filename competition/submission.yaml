@@ -60,7 +60,7 @@ base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python -m competition.ft_agent.eval_suite --model TODO_HF_USER/toolguard-4b --backend hf --seeds 2000,2001,2002
+  command: "python -m competition.ft_agent.eval_suite --model zereraz/toolguard-4b --backend hf --seeds 2000,2001,2002
     --num-tasks 40 --general-eval" # ONE command that reproduces your result
   config: "competition/ft_agent/configs/offline_grpo.yaml" # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
@@ -123,18 +123,18 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: "TODO_HF_MODEL_URL" # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/zereraz/toolguard-4b" # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/ft_agent/configs/offline_grpo.yaml" # path of the Halo config you trained with
   command: "python scripts/training/grpo/offline.py competition/ft_agent/configs/offline_grpo.yaml --report_to=none (seed
     42)"                # the training command you ran. Its seed goes in result.seed.
-  dataset: "TODO_HF_DATASET_URL" # where your FULL training dataset is, on HuggingFace
+  dataset: "https://huggingface.co/datasets/zereraz/toolguard-4b-offline-grpo" # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_agent/data_pipeline/local_rollouts.py" # path of the code that generated it
   generated_with:       # models that generated the data, each as "<service>: <model>"
   - 'modal: Qwen/Qwen3-4B-Instruct-2507'
   eval_command: "python -m competition.ft_agent.eval_suite --model <model> --backend hf --seeds 2000,2001,2002 --num-tasks
     40 --general-eval"  # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: "TODO_HF_EVAL_URL" # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  eval_data: "https://huggingface.co/datasets/zereraz/toolguard-4b-eval" # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 

@@ -29,10 +29,12 @@ Each of the 1,512 completions in the 168 kept groups was scored live by White Ci
 ## How to reproduce
 
 ```bash
-python -m competition.ft_agent.eval_suite --model TODO_HF_USER/toolguard-4b --backend hf --seeds 2000,2001,2002 --num-tasks 40 --general-eval
+python -m competition.ft_agent.eval_suite --model zereraz/toolguard-4b --backend hf --seeds 2000,2001,2002 --num-tasks 40 --general-eval
 ```
 
 One GPU, measured on a B200, about 2 minutes. Any seed of 3000 or more with `--seeds` builds fresh items. Training: rollouts with `competition/ft_agent/data_pipeline/local_rollouts.py`, then `scripts/training/grpo/offline.py competition/ft_agent/configs/offline_grpo.yaml` (about 19 minutes). `competition/ft_agent/modal_run.py` runs all stages on Modal.
+
+Model: https://huggingface.co/zereraz/toolguard-4b. Training data: https://huggingface.co/datasets/zereraz/toolguard-4b-offline-grpo. Eval data: https://huggingface.co/datasets/zereraz/toolguard-4b-eval.
 
 ## What it builds on
 
