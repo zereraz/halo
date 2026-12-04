@@ -1,0 +1,201 @@
+{
+  "model": "meta-models/Muse-Glimmer-30B",
+  "backend": "hf",
+  "effort": "low",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 120,
+    "apply_errors": {
+      "hunk counts -7": 35,
+      "no unified diff": 13,
+      "hunk counts -14": 5,
+      "hunk counts -12": 5,
+      "hunk counts -5": 4
+    },
+    "joint_pass": 0.3833,
+    "apply_clean": 0.3833,
+    "tests_pass": 0.3833,
+    "minimal": 0.3833,
+    "lenient_pass": 0.7667
+  },
+  "train_families": {
+    "n": 69,
+    "apply_errors": {
+      "hunk counts -7": 13,
+      "no unified diff": 10,
+      "hunk counts -14": 5,
+      "hunk counts -5": 4,
+      "hunk counts -15": 3
+    },
+    "joint_pass": 0.3768,
+    "apply_clean": 0.3768,
+    "tests_pass": 0.3768,
+    "minimal": 0.3768,
+    "lenient_pass": 0.7101
+  },
+  "held_out_families": {
+    "n": 51,
+    "apply_errors": {
+      "hunk counts -7": 22,
+      "hunk counts -12": 5,
+      "no unified diff": 3,
+      "hunk counts -9": 1
+    },
+    "joint_pass": 0.3922,
+    "apply_clean": 0.3922,
+    "tests_pass": 0.3922,
+    "minimal": 0.3922,
+    "lenient_pass": 0.8431
+  },
+  "avg_generated_tokens": 665.9,
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 10,
+          "no unified diff": 5,
+          "hunk counts -5": 2,
+          "hunk counts -14": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.4,
+        "apply_clean": 0.4,
+        "tests_pass": 0.4,
+        "minimal": 0.4,
+        "lenient_pass": 0.775
+      },
+      "train_families": {
+        "n": 23,
+        "apply_errors": {
+          "hunk counts -7": 4,
+          "no unified diff": 4,
+          "hunk counts -5": 2,
+          "hunk counts -14": 1,
+          "hunk counts -15": 1
+        },
+        "joint_pass": 0.3043,
+        "apply_clean": 0.3043,
+        "tests_pass": 0.3043,
+        "minimal": 0.3043,
+        "lenient_pass": 0.7391
+      },
+      "held_out_families": {
+        "n": 17,
+        "apply_errors": {
+          "hunk counts -7": 6,
+          "hunk counts -12": 1,
+          "no unified diff": 1
+        },
+        "joint_pass": 0.5294,
+        "apply_clean": 0.5294,
+        "tests_pass": 0.5294,
+        "minimal": 0.5294,
+        "lenient_pass": 0.8235
+      },
+      "avg_generated_tokens": 701.4
+    },
+    {
+      "seed": 2001,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 15,
+          "no unified diff": 5,
+          "hunk counts -14": 3,
+          "hunk counts -12": 2,
+          "hunk counts -5": 2
+        },
+        "joint_pass": 0.225,
+        "apply_clean": 0.225,
+        "tests_pass": 0.225,
+        "minimal": 0.225,
+        "lenient_pass": 0.7
+      },
+      "train_families": {
+        "n": 24,
+        "apply_errors": {
+          "hunk counts -7": 7,
+          "no unified diff": 4,
+          "hunk counts -14": 3,
+          "hunk counts -5": 2,
+          "hunk counts -11": 1
+        },
+        "joint_pass": 0.1667,
+        "apply_clean": 0.1667,
+        "tests_pass": 0.1667,
+        "minimal": 0.1667,
+        "lenient_pass": 0.625
+      },
+      "held_out_families": {
+        "n": 16,
+        "apply_errors": {
+          "hunk counts -7": 8,
+          "hunk counts -12": 2,
+          "no unified diff": 1
+        },
+        "joint_pass": 0.3125,
+        "apply_clean": 0.3125,
+        "tests_pass": 0.3125,
+        "minimal": 0.3125,
+        "lenient_pass": 0.8125
+      },
+      "avg_generated_tokens": 654.6
+    },
+    {
+      "seed": 2002,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 10,
+          "no unified diff": 3,
+          "hunk counts -12": 2,
+          "hunk counts -15": 1,
+          "hunk counts -13": 1
+        },
+        "joint_pass": 0.525,
+        "apply_clean": 0.525,
+        "tests_pass": 0.525,
+        "minimal": 0.525,
+        "lenient_pass": 0.825
+      },
+      "train_families": {
+        "n": 22,
+        "apply_errors": {
+          "no unified diff": 2,
+          "hunk counts -7": 2,
+          "hunk counts -15": 1,
+          "hunk counts -13": 1,
+          "hunk counts -14": 1
+        },
+        "joint_pass": 0.6818,
+        "apply_clean": 0.6818,
+        "tests_pass": 0.6818,
+        "minimal": 0.6818,
+        "lenient_pass": 0.7727
+      },
+      "held_out_families": {
+        "n": 18,
+        "apply_errors": {
+          "hunk counts -7": 8,
+          "hunk counts -12": 2,
+          "no unified diff": 1,
+          "hunk counts -9": 1
+        },
+        "joint_pass": 0.3333,
+        "apply_clean": 0.3333,
+        "tests_pass": 0.3333,
+        "minimal": 0.3333,
+        "lenient_pass": 0.8889
+      },
+      "avg_generated_tokens": 641.7
+    }
+  ],
+  "elapsed_seconds": 157.6
+}

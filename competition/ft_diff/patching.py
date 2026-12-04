@@ -40,7 +40,7 @@ def extract_diff(text: str) -> str:
     raise PatchError("no unified diff header found")
 
 
-def parse_diff(diff: str, path: str) -> list[Hunk]:
+def parse_diff(diff: str, path: str, strict_counts: bool = True) -> list[Hunk]:
     lines = diff.split("\n")
     if lines and lines[-1] == "":
         lines.pop()
@@ -77,7 +77,7 @@ def parse_diff(diff: str, path: str) -> list[Hunk]:
             else:
                 raise PatchError(f"bad hunk line {line[:40]!r}")
             i += 1
-        if len(old) != old_n or len(new) != new_n:
+        if strict_counts and (len(old) != old_n or len(new) != new_n):
             raise PatchError(f"hunk counts -{old_n} +{new_n} disagree with body -{len(old)} +{len(new)}")
         if removed + added == 0:
             raise PatchError("hunk changes nothing")
@@ -105,7 +105,8 @@ def apply_hunks(source: str, hunks: list[Hunk]) -> str:
     return "\n".join(lines) + ("\n" if trailing_newline else "")
 
 
-def apply_reply(source: str, reply: str, path: str) -> tuple[str, int]:
-    """(patched source, changed line count) for a model reply, or PatchError."""
-    hunks = parse_diff(extract_diff(reply), path)
+def apply_reply(source: str, reply: str, path: str, strict_counts: bool = True) -> tuple[str, int]:
+    """(patched source, changed line count) for a model reply, or PatchError. `strict_counts=False` ignores the
+    header counts (as a lenient `patch` would) and is used only for the secondary `lenient_pass` metric."""
+    hunks = parse_diff(extract_diff(reply), path, strict_counts)
     return apply_hunks(source, hunks), sum(h.removed + h.added for h in hunks)

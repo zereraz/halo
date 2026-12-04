@@ -1,0 +1,206 @@
+{
+  "model": "/vol/ckpt/glimmerdiff-merged",
+  "backend": "hf",
+  "effort": "low",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 120,
+    "apply_errors": {
+      "hunk counts -7": 29,
+      "no unified diff": 14,
+      "hunk counts -12": 5,
+      "hunk counts -13": 4,
+      "expected hunk header,": 2
+    },
+    "joint_pass": 0.5,
+    "apply_clean": 0.5,
+    "tests_pass": 0.5,
+    "minimal": 0.4958,
+    "lenient_pass": 0.7917
+  },
+  "train_families": {
+    "n": 69,
+    "apply_errors": {
+      "no unified diff": 9,
+      "hunk counts -7": 7,
+      "hunk counts -13": 4,
+      "hunk counts -9": 2,
+      "hunk counts -12": 2
+    },
+    "joint_pass": 0.5942,
+    "apply_clean": 0.5942,
+    "tests_pass": 0.5942,
+    "minimal": 0.587,
+    "lenient_pass": 0.8406
+  },
+  "held_out_families": {
+    "n": 51,
+    "apply_errors": {
+      "hunk counts -7": 22,
+      "no unified diff": 5,
+      "hunk counts -12": 3,
+      "expected hunk header,": 1,
+      "hunk counts -6": 1
+    },
+    "joint_pass": 0.3725,
+    "apply_clean": 0.3725,
+    "tests_pass": 0.3725,
+    "minimal": 0.3725,
+    "lenient_pass": 0.7255
+  },
+  "avg_generated_tokens": 690.1,
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 8,
+          "no unified diff": 7,
+          "hunk counts -12": 2,
+          "hunk counts -9": 2,
+          "hunk counts -8": 1
+        },
+        "joint_pass": 0.475,
+        "apply_clean": 0.475,
+        "tests_pass": 0.475,
+        "minimal": 0.475,
+        "lenient_pass": 0.75
+      },
+      "train_families": {
+        "n": 23,
+        "apply_errors": {
+          "no unified diff": 4,
+          "hunk counts -7": 3,
+          "hunk counts -9": 2,
+          "hunk counts -8": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.5217,
+        "apply_clean": 0.5217,
+        "tests_pass": 0.5217,
+        "minimal": 0.5217,
+        "lenient_pass": 0.8261
+      },
+      "held_out_families": {
+        "n": 17,
+        "apply_errors": {
+          "hunk counts -7": 5,
+          "no unified diff": 3,
+          "hunk counts -12": 1,
+          "expected hunk header,": 1
+        },
+        "joint_pass": 0.4118,
+        "apply_clean": 0.4118,
+        "tests_pass": 0.4118,
+        "minimal": 0.4118,
+        "lenient_pass": 0.6471
+      },
+      "avg_generated_tokens": 739.6
+    },
+    {
+      "seed": 2001,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 12,
+          "no unified diff": 4,
+          "hunk counts -13": 2,
+          "hunk counts -12": 2,
+          "hunk counts -11": 1
+        },
+        "joint_pass": 0.45,
+        "apply_clean": 0.45,
+        "tests_pass": 0.45,
+        "minimal": 0.45,
+        "lenient_pass": 0.775
+      },
+      "train_families": {
+        "n": 24,
+        "apply_errors": {
+          "no unified diff": 3,
+          "hunk counts -7": 3,
+          "hunk counts -13": 2,
+          "hunk counts -11": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.5417,
+        "apply_clean": 0.5417,
+        "tests_pass": 0.5417,
+        "minimal": 0.5417,
+        "lenient_pass": 0.8333
+      },
+      "held_out_families": {
+        "n": 16,
+        "apply_errors": {
+          "hunk counts -7": 9,
+          "no unified diff": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.3125,
+        "apply_clean": 0.3125,
+        "tests_pass": 0.3125,
+        "minimal": 0.3125,
+        "lenient_pass": 0.6875
+      },
+      "avg_generated_tokens": 652.7
+    },
+    {
+      "seed": 2002,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 9,
+          "no unified diff": 3,
+          "hunk counts -13": 2,
+          "hunk counts -5": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.575,
+        "apply_clean": 0.575,
+        "tests_pass": 0.575,
+        "minimal": 0.5625,
+        "lenient_pass": 0.85
+      },
+      "train_families": {
+        "n": 22,
+        "apply_errors": {
+          "hunk counts -13": 2,
+          "no unified diff": 2,
+          "hunk counts -5": 1,
+          "hunk counts -7": 1
+        },
+        "joint_pass": 0.7273,
+        "apply_clean": 0.7273,
+        "tests_pass": 0.7273,
+        "minimal": 0.7045,
+        "lenient_pass": 0.8636
+      },
+      "held_out_families": {
+        "n": 18,
+        "apply_errors": {
+          "hunk counts -7": 8,
+          "hunk counts -12": 1,
+          "hunk counts -6": 1,
+          "no unified diff": 1
+        },
+        "joint_pass": 0.3889,
+        "apply_clean": 0.3889,
+        "tests_pass": 0.3889,
+        "minimal": 0.3889,
+        "lenient_pass": 0.8333
+      },
+      "avg_generated_tokens": 678.0
+    }
+  ],
+  "general_regression": {
+    "gsm8k": 0.93,
+    "mmlu": 0.89
+  },
+  "elapsed_seconds": 288.0
+}

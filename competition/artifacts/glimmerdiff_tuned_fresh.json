@@ -1,0 +1,103 @@
+{
+  "model": "/vol/ckpt/glimmerdiff-merged",
+  "backend": "hf",
+  "effort": "low",
+  "seeds": [
+    9999
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 40,
+    "apply_errors": {
+      "hunk counts -7": 7,
+      "no unified diff": 6,
+      "hunk counts -8": 2,
+      "hunk at line": 1,
+      "hunk counts -12": 1
+    },
+    "joint_pass": 0.575,
+    "apply_clean": 0.575,
+    "tests_pass": 0.575,
+    "minimal": 0.575,
+    "lenient_pass": 0.75
+  },
+  "train_families": {
+    "n": 24,
+    "apply_errors": {
+      "no unified diff": 3,
+      "hunk counts -7": 1,
+      "hunk counts -8": 1
+    },
+    "joint_pass": 0.7917,
+    "apply_clean": 0.7917,
+    "tests_pass": 0.7917,
+    "minimal": 0.7917,
+    "lenient_pass": 0.8333
+  },
+  "held_out_families": {
+    "n": 16,
+    "apply_errors": {
+      "hunk counts -7": 6,
+      "no unified diff": 3,
+      "hunk at line": 1,
+      "hunk counts -12": 1,
+      "hunk counts -8": 1
+    },
+    "joint_pass": 0.25,
+    "apply_clean": 0.25,
+    "tests_pass": 0.25,
+    "minimal": 0.25,
+    "lenient_pass": 0.625
+  },
+  "avg_generated_tokens": 716.0,
+  "per_seed": [
+    {
+      "seed": 9999,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 7,
+          "no unified diff": 6,
+          "hunk counts -8": 2,
+          "hunk at line": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.575,
+        "apply_clean": 0.575,
+        "tests_pass": 0.575,
+        "minimal": 0.575,
+        "lenient_pass": 0.75
+      },
+      "train_families": {
+        "n": 24,
+        "apply_errors": {
+          "no unified diff": 3,
+          "hunk counts -7": 1,
+          "hunk counts -8": 1
+        },
+        "joint_pass": 0.7917,
+        "apply_clean": 0.7917,
+        "tests_pass": 0.7917,
+        "minimal": 0.7917,
+        "lenient_pass": 0.8333
+      },
+      "held_out_families": {
+        "n": 16,
+        "apply_errors": {
+          "hunk counts -7": 6,
+          "no unified diff": 3,
+          "hunk at line": 1,
+          "hunk counts -12": 1,
+          "hunk counts -8": 1
+        },
+        "joint_pass": 0.25,
+        "apply_clean": 0.25,
+        "tests_pass": 0.25,
+        "minimal": 0.25,
+        "lenient_pass": 0.625
+      },
+      "avg_generated_tokens": 716.0
+    }
+  ],
+  "elapsed_seconds": 72.7
+}

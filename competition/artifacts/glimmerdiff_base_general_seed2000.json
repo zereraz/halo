@@ -1,0 +1,107 @@
+{
+  "model": "meta-models/Muse-Glimmer-30B",
+  "backend": "hf",
+  "effort": "low",
+  "seeds": [
+    2000
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 40,
+    "apply_errors": {
+      "hunk counts -7": 10,
+      "no unified diff": 5,
+      "hunk counts -5": 2,
+      "hunk counts -14": 1,
+      "hunk counts -12": 1
+    },
+    "joint_pass": 0.4,
+    "apply_clean": 0.4,
+    "tests_pass": 0.4,
+    "minimal": 0.4,
+    "lenient_pass": 0.775
+  },
+  "train_families": {
+    "n": 23,
+    "apply_errors": {
+      "hunk counts -7": 4,
+      "no unified diff": 4,
+      "hunk counts -5": 2,
+      "hunk counts -14": 1,
+      "hunk counts -15": 1
+    },
+    "joint_pass": 0.3043,
+    "apply_clean": 0.3043,
+    "tests_pass": 0.3043,
+    "minimal": 0.3043,
+    "lenient_pass": 0.7391
+  },
+  "held_out_families": {
+    "n": 17,
+    "apply_errors": {
+      "hunk counts -7": 6,
+      "hunk counts -12": 1,
+      "no unified diff": 1
+    },
+    "joint_pass": 0.5294,
+    "apply_clean": 0.5294,
+    "tests_pass": 0.5294,
+    "minimal": 0.5294,
+    "lenient_pass": 0.8235
+  },
+  "avg_generated_tokens": 701.4,
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "apply_errors": {
+          "hunk counts -7": 10,
+          "no unified diff": 5,
+          "hunk counts -5": 2,
+          "hunk counts -14": 1,
+          "hunk counts -12": 1
+        },
+        "joint_pass": 0.4,
+        "apply_clean": 0.4,
+        "tests_pass": 0.4,
+        "minimal": 0.4,
+        "lenient_pass": 0.775
+      },
+      "train_families": {
+        "n": 23,
+        "apply_errors": {
+          "hunk counts -7": 4,
+          "no unified diff": 4,
+          "hunk counts -5": 2,
+          "hunk counts -14": 1,
+          "hunk counts -15": 1
+        },
+        "joint_pass": 0.3043,
+        "apply_clean": 0.3043,
+        "tests_pass": 0.3043,
+        "minimal": 0.3043,
+        "lenient_pass": 0.7391
+      },
+      "held_out_families": {
+        "n": 17,
+        "apply_errors": {
+          "hunk counts -7": 6,
+          "hunk counts -12": 1,
+          "no unified diff": 1
+        },
+        "joint_pass": 0.5294,
+        "apply_clean": 0.5294,
+        "tests_pass": 0.5294,
+        "minimal": 0.5294,
+        "lenient_pass": 0.8235
+      },
+      "avg_generated_tokens": 701.4
+    }
+  ],
+  "general_regression": {
+    "gsm8k": 0.91,
+    "mmlu": 0.9
+  },
+  "elapsed_seconds": 154.0
+}
