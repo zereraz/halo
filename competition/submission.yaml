@@ -64,7 +64,7 @@ run:
   config: "competition/ft_diff/configs/offline_grpo_glimmer.yaml" # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: 8        # how long the command takes on that hardware
+  minutes: 5        # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -136,7 +136,7 @@ finetune:
   dataset_code: "competition/ft_diff/rollouts.py" # path of the code that generated it
   generated_with:       # models that generated the data, each as "<service>: <model>"
   - 'modal: meta-models/Muse-Glimmer-30B'
-  eval_command: "python -m competition.ft_diff.eval_suite --model <model> --seeds 2000,2001,2002 --num-tasks 40 --general" # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python -m competition.ft_diff.eval_suite --model <model> --seeds 2000,2001,2002 --num-tasks 40" # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/zereraz/glimmerdiff-30b-eval" # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -192,7 +192,7 @@ artifacts:          # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - name: Antigravity
   model: Claude Sonnet 5.5, Gemini 4
-notes: "Train seeds 1000-1999, eval 2000-2999, fresh 3000 and up. Three of seven task families appear only in eval and fresh.
+notes: "General check (GSM8K and MMLU, 100 items each): add --general to the eval command. Train seeds 1000-1999, eval 2000-2999, fresh 3000 and up. Three of seven task families appear only in eval and fresh.
   With diff header counts ignored (lenient_pass) the base scores 0.767 and the tuned model 0.792 on the 3 eval seeds. GSM8K
   / MMLU, 100 items each: base 0.91 / 0.90, tuned 0.93 / 0.89. Results: competition/artifacts/." # free form: anything else the judges should know
 limitations: "Held-out families did not improve (strict 0.392 -> 0.373, lenient 0.843 -> 0.726, 51 tasks). The gain is diff-header

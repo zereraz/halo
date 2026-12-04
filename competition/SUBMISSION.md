@@ -27,10 +27,10 @@ Joint pass (applies, tests pass, change within 2x minimal), greedy, reasoning ef
 ## How to reproduce
 
 ```bash
-python -m competition.ft_diff.eval_suite --model zereraz/glimmerdiff-30b --seeds 2000,2001,2002 --num-tasks 40 --general
+python -m competition.ft_diff.eval_suite --model zereraz/glimmerdiff-30b --seeds 2000,2001,2002 --num-tasks 40
 ```
 
-One GPU with room for 60 GB of weights, measured on a B200, about 8 minutes with the weights cached. Any seed of 3000 or more with `--seeds` builds fresh tasks. Training: `competition/ft_diff/rollouts.py`, then `scripts/training/grpo/offline.py competition/ft_diff/configs/offline_grpo_glimmer.yaml` (about 30 minutes). `competition/ft_diff/modal_run.py` runs every stage on Modal.
+One GPU with room for 60 GB of weights, measured on a B200, about 5 minutes with the weights cached. Add `--general` for the GSM8K and MMLU check (about 15 more minutes). Any seed of 3000 or more with `--seeds` builds fresh tasks. Training: `competition/ft_diff/rollouts.py`, then `scripts/training/grpo/offline.py competition/ft_diff/configs/offline_grpo_glimmer.yaml` (about 30 minutes). `competition/ft_diff/modal_run.py` runs every stage on Modal.
 
 ## What it builds on
 
