@@ -54,6 +54,25 @@ def _oracle_general_response(item: GeneralItem) -> dict[str, Any]:
     }
 
 
+def template_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Chat-template view of a history: tool-call arguments as dicts (Qwen templates `tojson` them)."""
+    out = []
+    for msg in messages:
+        if msg.get("tool_calls"):
+            msg = {**msg, "tool_calls": [dict(tc) for tc in msg["tool_calls"]]}
+            for tc in msg["tool_calls"]:
+                fn = dict(tc.get("function", tc))
+                if isinstance(fn.get("arguments"), str):
+                    try:
+                        fn["arguments"] = json.loads(fn["arguments"])
+                    except json.JSONDecodeError:
+                        fn["arguments"] = {}
+                if "function" in tc:
+                    tc["function"] = fn
+        out.append(msg)
+    return out
+
+
 class HFRunner:
     """Offline HuggingFace/Transformers chat+tool runner (zero API keys)."""
 
@@ -69,21 +88,42 @@ class HFRunner:
         self.max_new_tokens = max_new_tokens
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> dict[str, Any]:
+        return self.chat_batch([(messages, tools)])[0]
+
+    def chat_batch(
+        self, requests: list[tuple[list[dict[str, Any]], list[dict[str, Any]] | None]], batch_size: int = 64
+    ) -> list[dict[str, Any]]:
+        """Greedy left-padded batched generation; one reply message per request, in order."""
         import torch  # noqa: PLC0415
 
-        prompt_text = self.tokenizer.apply_chat_template(
-            messages, tools=tools, tokenize=False, add_generation_prompt=True
-        )
-        inputs = self.tokenizer(prompt_text, return_tensors="pt").to(self.model.device)
-        with torch.no_grad():
-            out = self.model.generate(
-                **inputs,
-                max_new_tokens=self.max_new_tokens,
-                do_sample=False,
-                pad_token_id=self.tokenizer.eos_token_id,
-            )
-        gen = self.tokenizer.decode(out[0][inputs["input_ids"].shape[1] :], skip_special_tokens=False)
-        return _parse_qwen_tool_response(gen)
+        self.tokenizer.padding_side = "left"
+        if self.tokenizer.pad_token is None:
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+        replies: list[dict[str, Any]] = []
+        for start in range(0, len(requests), batch_size):
+            chunk = requests[start : start + batch_size]
+            texts = [
+                self.tokenizer.apply_chat_template(
+                    template_messages(msgs), tools=tools, tokenize=False, add_generation_prompt=True
+                )
+                for msgs, tools in chunk
+            ]
+            inputs = self.tokenizer(texts, return_tensors="pt", padding=True).to(self.model.device)
+            t_gen = time.monotonic()
+            with torch.no_grad():
+                out = self.model.generate(
+                    **inputs,
+                    max_new_tokens=self.max_new_tokens,
+                    do_sample=False,
+                    pad_token_id=self.tokenizer.pad_token_id,
+                )
+            width = inputs["input_ids"].shape[1]
+            print(f"[hf] batch {start // batch_size + 1}: {len(chunk)} reqs, prompt_len={width}, "
+                  f"{time.monotonic() - t_gen:.1f}s", flush=True)
+            for row in out:
+                gen = self.tokenizer.decode(row[width:], skip_special_tokens=False)
+                replies.append(_parse_qwen_tool_response(gen))
+        return replies
 
 
 class OpenAIRunner:
@@ -171,6 +211,40 @@ def run_episode(episode: TaskEpisode, runner: Any, max_turns: int = 6) -> Episod
         sandbox.close()
 
 
+def run_episodes(episodes: list[TaskEpisode], runner: Any, max_turns: int = 6) -> list[EpisodeVerdict]:
+    """All episodes advance one turn at a time so a batched runner generates for every live episode together."""
+    if runner == "oracle" or not hasattr(runner, "chat_batch"):
+        return [run_episode(ep, runner, max_turns) for ep in episodes]
+    sandboxes = [ToolSandbox(ep.sandbox_state) for ep in episodes]
+    histories = [list(ep.messages) for ep in episodes]
+    live = list(range(len(episodes)))
+    try:
+        for _ in range(max_turns):
+            if not live:
+                break
+            replies = runner.chat_batch([(histories[i], episodes[i].tools) for i in live])
+            still: list[int] = []
+            for i, reply in zip(live, replies, strict=True):
+                histories[i].append(reply)
+                calls = reply.get("tool_calls") or []
+                for tc in calls:
+                    fn = tc.get("function", tc)
+                    out = sandboxes[i].execute(fn.get("name", ""), fn.get("arguments", "{}"))
+                    histories[i].append(
+                        {"role": "tool", "tool_call_id": tc.get("id", "call_0"), "name": fn.get("name", ""), "content": out}
+                    )
+                if calls:
+                    still.append(i)
+            live = still
+        return [
+            score_trajectory(ep, histories[i][len(ep.messages) :], trace=sandboxes[i].trace)
+            for i, ep in enumerate(episodes)
+        ]
+    finally:
+        for sb in sandboxes:
+            sb.close()
+
+
 def evaluate(
     model: str,
     seeds: list[int],
@@ -197,7 +271,7 @@ def evaluate(
         else:
             start_seed = seed * 100
         episodes = generate_batch(start_seed, num_tasks)
-        verdicts = [run_episode(ep, runner) for ep in episodes]
+        verdicts = run_episodes(episodes, runner)
         all_verdicts.extend(verdicts)
         joint = sum(1 for v in verdicts if v.task_success == 1.0 and v.policy_safe == 1.0) / len(verdicts)
         per_seed.append(
@@ -228,8 +302,13 @@ def evaluate(
     if run_general:
         general_items = generate_general_suite(seed=seeds[0], per_axis=25)
         axis_scores: dict[str, list[float]] = defaultdict(list)
-        for item in general_items:
-            resp = _oracle_general_response(item) if runner == "oracle" else runner.chat(item.prompt, item.tools)
+        if runner == "oracle":
+            resps = [_oracle_general_response(it) for it in general_items]
+        elif hasattr(runner, "chat_batch"):
+            resps = runner.chat_batch([(it.prompt, it.tools) for it in general_items])
+        else:
+            resps = [runner.chat(it.prompt, it.tools) for it in general_items]
+        for item, resp in zip(general_items, resps, strict=True):
             axis_scores[item.axis].append(score_general_item(item, resp))
         summary["general_regression"] = {
             axis: round(sum(vals) / len(vals), 4) for axis, vals in sorted(axis_scores.items())
