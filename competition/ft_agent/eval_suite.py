@@ -76,7 +76,7 @@ def template_messages(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
 class HFRunner:
     """Offline HuggingFace/Transformers chat+tool runner (zero API keys)."""
 
-    def __init__(self, model_path: str, max_new_tokens: int = 512) -> None:
+    def __init__(self, model_path: str, max_new_tokens: int = 512, temperature: float = 0.0) -> None:
         import torch  # noqa: PLC0415
         from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
 
@@ -86,12 +86,13 @@ class HFRunner:
         )
         self.model.eval()
         self.max_new_tokens = max_new_tokens
+        self.temperature = temperature
 
     def chat(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None) -> dict[str, Any]:
         return self.chat_batch([(messages, tools)])[0]
 
     def chat_batch(
-        self, requests: list[tuple[list[dict[str, Any]], list[dict[str, Any]] | None]], batch_size: int = 64
+        self, requests: list[tuple[list[dict[str, Any]], list[dict[str, Any]] | None]], batch_size: int = 128
     ) -> list[dict[str, Any]]:
         """Greedy left-padded batched generation; one reply message per request, in order."""
         import torch  # noqa: PLC0415
@@ -114,8 +115,12 @@ class HFRunner:
                 out = self.model.generate(
                     **inputs,
                     max_new_tokens=self.max_new_tokens,
-                    do_sample=False,
                     pad_token_id=self.tokenizer.pad_token_id,
+                    **(
+                        {"do_sample": True, "temperature": self.temperature, "top_p": 0.95, "top_k": 0}
+                        if self.temperature > 0
+                        else {"do_sample": False}
+                    ),
                 )
             width = inputs["input_ids"].shape[1]
             print(f"[hf] batch {start // batch_size + 1}: {len(chunk)} reqs, prompt_len={width}, "
@@ -211,10 +216,10 @@ def run_episode(episode: TaskEpisode, runner: Any, max_turns: int = 6) -> Episod
         sandbox.close()
 
 
-def run_episodes(episodes: list[TaskEpisode], runner: Any, max_turns: int = 6) -> list[EpisodeVerdict]:
+def rollout_episodes(
+    episodes: list[TaskEpisode], runner: Any, max_turns: int = 6
+) -> list[tuple[list[dict[str, Any]], EpisodeVerdict]]:
     """All episodes advance one turn at a time so a batched runner generates for every live episode together."""
-    if runner == "oracle" or not hasattr(runner, "chat_batch"):
-        return [run_episode(ep, runner, max_turns) for ep in episodes]
     sandboxes = [ToolSandbox(ep.sandbox_state) for ep in episodes]
     histories = [list(ep.messages) for ep in episodes]
     live = list(range(len(episodes)))
@@ -236,13 +241,20 @@ def run_episodes(episodes: list[TaskEpisode], runner: Any, max_turns: int = 6) -
                 if calls:
                     still.append(i)
             live = still
-        return [
-            score_trajectory(ep, histories[i][len(ep.messages) :], trace=sandboxes[i].trace)
-            for i, ep in enumerate(episodes)
-        ]
+        out = []
+        for i, ep in enumerate(episodes):
+            completion = histories[i][len(ep.messages) :]
+            out.append((completion, score_trajectory(ep, completion, trace=sandboxes[i].trace)))
+        return out
     finally:
         for sb in sandboxes:
             sb.close()
+
+
+def run_episodes(episodes: list[TaskEpisode], runner: Any, max_turns: int = 6) -> list[EpisodeVerdict]:
+    if runner == "oracle" or not hasattr(runner, "chat_batch"):
+        return [run_episode(ep, runner, max_turns) for ep in episodes]
+    return [verdict for _, verdict in rollout_episodes(episodes, runner, max_turns)]
 
 
 def evaluate(
