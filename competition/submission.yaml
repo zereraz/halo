@@ -54,11 +54,11 @@ base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16"  # ONE command that reproduces your result
+  command: "python scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16"  # ONE command that reproduces your result
   config: "scripts/benchmarks/reference/configs/preparation-fineweb-edu.yaml"  # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node (1 for a data-processing or tokenization row)
-  hardware: "PENDING_CPU16_BENCHMARK: 16 pinned CPUs of a Modal CPU container; the row records no GPU"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "CPU (16 pinned CPUs, Modal x86_64 Linux container, no GPU)"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 2        # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,19 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: "text tokens per second"        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: "text-tokens/s"
-  baseline: null    # PENDING_CPU16_BENCHMARK: headline number WITHOUT your change (base commit, or the base model)
-  value: null       # PENDING_CPU16_BENCHMARK: the same WITH it
-  repeats: 3        # how many times you measured each side. At least 3.
+  metric: "rows per second over the whole pinned text sample, on 16 pinned CPUs"
+  unit: "rows/s"
+  baseline: 3237.5
+  value: 5297.7
+  repeats: 3
   seed: null
-  conditions: "PENDING_CPU16_BENCHMARK: reference row mistral-small-4-tokenization-cpu16, 16 pinned CPUs, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775. Replaced by the result: block that compare.py report prints."    # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "reference row mistral-small-4-data-processing-cpu16 (scripts/benchmarks/reference/rows.yaml), CPU only, 16 map workers on CPUs 0-15, a cold run of the whole sample per launch, one discarded warm-up launch per side, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775, gain 1.6364 (+63.64%): the geometric mean of the speedups of the 1 points both sides fit, a point within noise counted as 1.0 (none). Not measured: none. Checks passed on every repeat: inputs, batch_digests, cold_launches, whole_launch. Seconds from launch to exit, the median base/head and the head's warm-up launch: whole sample 56.1/44.2, 47.5. The head's warm-up launch in the clock over its measured median: whole sample 1.09."
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # PENDING_CPU16_BENCHMARK: - {label: "whole sample", baseline: <base>, value: <head>}
+  points:
+    - {label: "whole sample", baseline: 3237.5, value: 5297.7}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -89,7 +90,7 @@ optimization:
   # A reference row gives it (README, "Measuring an optimization").
   # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
   # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: "tokenization"
+  category: "data-processing"
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
   dataset: "HuggingFaceFW/fineweb-edu"
@@ -155,11 +156,11 @@ writeup: "TODO_PUBLIC_WRITEUP_URL"         # address of your writeup on your Hug
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # PENDING_CPU16_BENCHMARK: competition/artifacts/mistral-small-4-tokenization-cpu16.result.json, copied from the run
+artifacts: ["competition/artifacts/opt_mistral_cpu16.json", "competition/artifacts/opt_mistral_tokenization_cpu16.json"]
 agents: [{name: "Antigravity", model: "Gemini 3 Pro"}]          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: "The same change also speeds the mistral-small-4-data-processing-cpu16 row, whose packed bake runs through the same tokenize stage; this submission claims the tokenization category because the diff is the tokenize stage itself. Measured CPU-only: 16 pinned CPUs of a Modal CPU container, no GPU, public Halo 1.3.0 image; the row records no GPU type."           # free form: anything else the judges should know
+notes: "The same change also speeds mistral-small-4-tokenization-cpu16 from 3,355,445.0 to 5,088,495.5 text-tokens/s (1.5165x, +51.65%, all checks passed, artifact in competition/artifacts/opt_mistral_tokenization_cpu16.json). Measured CPU-only: 16 pinned CPUs of a Modal CPU container, no GPU, public Halo 1.3.0 image; the row records no GPU type."           # free form: anything else the judges should know
 limitations: "Text mode only: chat-template preprocessing still maps row by row. One batch of 1,024 documents is tokenized at a time, so peak memory holds that batch's raw texts and their ids; a corpus of very long documents would raise peak RSS. Not tested: chat mode, a corpus whose documents exceed max_length under packing, and multi-node preprocessing."     # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {model: "mistralai/Mistral-Small-4-119B-2603", reference_row: "mistral-small-4-tokenization-cpu16"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "mistralai/Mistral-Small-4-119B-2603", reference_row: "mistral-small-4-data-processing-cpu16"}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}

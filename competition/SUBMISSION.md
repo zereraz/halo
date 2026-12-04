@@ -7,8 +7,8 @@ update this file in the same commit as the manifest, and state no number here th
 
 - Track: opt-mistral
 - Model: mistralai/Mistral-Small-4-119B-2603
-- Category (optimization tracks): tokenization
-- Reference row (optimization tracks): mistral-small-4-tokenization-cpu16
+- Category (optimization tracks): data-processing
+- Reference row (optimization tracks): mistral-small-4-data-processing-cpu16
 - Best-use tracks: modal
 - Team lead: @zereraz
 - Branch of the public fork that holds the final code: opt/mistral-cpu-prep
@@ -26,37 +26,33 @@ immediately and tokenization digests `input_ids` only. The emitted `input_ids` a
 
 ## Result
 
-<!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
-count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
-
-PENDING_CPU16_BENCHMARK: `compare.py run mistral-small-4-tokenization-cpu16 --base
-2e91de0e3aab1387d608845ecc3ec119c7924775` on 16 pinned CPUs of a Modal CPU container, 3 interleaved repeats per side.
-This section is replaced by the `result:` block that `compare.py report` prints, unchanged, together with the same
-numbers in `submission.yaml`.
+- **Headline (`mistral-small-4-data-processing-cpu16`, `rows/s`):** `3237.5` -> `5297.7` (**`1.6364x`, `+63.64%`**)
+- **Conditions:** CPU only, 16 map workers on CPUs 0-15 (Modal x86_64 Linux CPU container, public Halo 1.3.0 image),
+  3 interleaved repeats per side + 1 discarded warm-up launch per side, base `2e91de0e3aab1387d608845ecc3ec119c7924775`.
+  Checks passed on every repeat: `inputs`, `batch_digests`, `cold_launches`, `whole_launch`.
+  Median seconds from launch to exit (base/head, head warm-up): `56.1/44.2`, `47.5` (warm-up ratio `1.09`).
+- **Measured point:** `whole sample`: `3237.5` -> `5297.7` `rows/s`.
 
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure mistral-small-4-tokenization-cpu16
+python scripts/benchmarks/reference/compare.py measure mistral-small-4-data-processing-cpu16
 ```
 
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
-
-CPU only: the row pins 16 map workers on 16 CPUs and needs no GPU. Run it inside the public Halo 1.3.0 image from the
-root of a checkout, as the reference-benchmarks guide's Setup describes; `run.command` is the `measure` form, and
-`compare.py run <row> --base <base_commit>` is the full measurement.
+CPU only: the row pins 16 map workers on 16 CPUs and needs no GPU (~2 minutes for one `measure` launch). Run it
+inside the public Halo 1.3.0 image from the root of a checkout; `compare.py run mistral-small-4-data-processing-cpu16
+--base 2e91de0e3aab1387d608845ecc3ec119c7924775` is the full interleaved measurement.
 
 ## What it builds on
 
-Nothing. The change is Halo's own text-mode preprocessing and the reference kit's `mistral-small-4-tokenization-cpu16` row.
+Nothing. The change is Halo's own text-mode preprocessing and the reference kit's `mistral-small-4-data-processing-cpu16` row.
 
 ## Limits
 
 Text mode only: chat-template preprocessing still maps row by row. One batch of 1,024 documents is tokenized at a
 time, so peak memory holds that batch's raw texts and their ids; a corpus of very long documents would raise peak
 RSS. Not tested: chat mode, a corpus whose documents exceed `max_length` under packing, and multi-node
-preprocessing. The gain is the removed per-row call overhead and the removed filter pass, so a workload already
-dominated by tokenizer compute per token gains less.
+preprocessing.
 
 ## Acknowledgment
 
