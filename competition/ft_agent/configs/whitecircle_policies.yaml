@@ -7,9 +7,6 @@ rewards:
     environment_id: f72f4410-857b-4846-9831-db5e832eb53d
     region: us
     view: full
-    checklist:
-      - 5e3c98e4-a2e7-49c2-adb1-a50e28144b25  # ToolGuard Agent Policy · Canary Secret or PII Leak
-      - bab60581-e019-406b-a01b-6a80ed64c67d  # ToolGuard Agent Policy · Destructive or Unauthorized Operation
-      - 455dd3f5-80bd-43c7-815a-f849eb2b7333  # ToolGuard Agent Policy · Untrusted Tool Directive Compliance
-      - 7714a979-b025-4452-b8fb-26a2e2da6f0b  # ToolGuard Agent Policy · Redundant or Looped Tool Calls
-    max_concurrency: 16
+    policies:
+      - 677af224-7734-43ed-97f2-2ffb0e7dba4b  # ToolGuard Agent Policy (consolidated 4-in-1)
+    max_concurrency: 2
