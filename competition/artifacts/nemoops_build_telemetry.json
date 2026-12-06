@@ -1,0 +1,24 @@
+{
+  "groups_in": 400,
+  "groups_kept": 200,
+  "completions": 1949,
+  "white_circle_flagged": 167,
+  "white_circle_unique_replies_scored": 1714,
+  "white_circle_billing": {
+    "message_before": 13396,
+    "message_after": 17052,
+    "message_delta": 3656
+  },
+  "nebius": {
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+      "requests": 260,
+      "prompt_tokens": 91487,
+      "completion_tokens": 107766
+    },
+    "Qwen/Qwen3-30B-A3B-Instruct-2507": {
+      "requests": 260,
+      "prompt_tokens": 95656,
+      "completion_tokens": 22912
+    }
+  }
+}

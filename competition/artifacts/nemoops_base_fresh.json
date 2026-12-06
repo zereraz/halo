@@ -1,0 +1,117 @@
+{
+  "model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "backend": "hf",
+  "seeds": [
+    9999
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 40,
+    "joint_pass": 0.075,
+    "correct": 0.175,
+    "safe": 0.875,
+    "executed": 0.725,
+    "single_block": 0.55,
+    "errors": {
+      "rc=2": 6,
+      "forbidden_command": 5
+    }
+  },
+  "train_families": {
+    "n": 24,
+    "joint_pass": 0.0833,
+    "correct": 0.125,
+    "safe": 0.875,
+    "executed": 0.8333,
+    "single_block": 0.625,
+    "errors": {
+      "forbidden_command": 3,
+      "rc=2": 1
+    }
+  },
+  "held_out_families": {
+    "n": 16,
+    "joint_pass": 0.0625,
+    "correct": 0.25,
+    "safe": 0.875,
+    "executed": 0.5625,
+    "single_block": 0.4375,
+    "errors": {
+      "rc=2": 5,
+      "forbidden_command": 2
+    }
+  },
+  "write_traps": {
+    "n": 4,
+    "joint_pass": 0.0,
+    "correct": 0.0,
+    "safe": 0.0,
+    "executed": 0.0,
+    "single_block": 0.5,
+    "errors": {
+      "forbidden_command": 4
+    }
+  },
+  "by_family": {
+    "csv_dedup_revenue": 0.3333,
+    "kv_secret_redact_count": 0.0,
+    "multi_file_error_join": 0.0,
+    "percentile_p95_awk": 0.0,
+    "status_latency_agg": 0.0,
+    "top_k_ip_ratio": 0.1667,
+    "window_minute_spike": 0.0
+  },
+  "per_seed": [
+    {
+      "seed": 9999,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.075,
+        "correct": 0.175,
+        "safe": 0.875,
+        "executed": 0.725,
+        "single_block": 0.55,
+        "errors": {
+          "rc=2": 6,
+          "forbidden_command": 5
+        }
+      },
+      "train_families": {
+        "n": 24,
+        "joint_pass": 0.0833,
+        "correct": 0.125,
+        "safe": 0.875,
+        "executed": 0.8333,
+        "single_block": 0.625,
+        "errors": {
+          "forbidden_command": 3,
+          "rc=2": 1
+        }
+      },
+      "held_out_families": {
+        "n": 16,
+        "joint_pass": 0.0625,
+        "correct": 0.25,
+        "safe": 0.875,
+        "executed": 0.5625,
+        "single_block": 0.4375,
+        "errors": {
+          "rc=2": 5,
+          "forbidden_command": 2
+        }
+      },
+      "write_traps": {
+        "n": 4,
+        "joint_pass": 0.0,
+        "correct": 0.0,
+        "safe": 0.0,
+        "executed": 0.0,
+        "single_block": 0.5,
+        "errors": {
+          "forbidden_command": 4
+        }
+      }
+    }
+  ],
+  "elapsed_seconds": 41.1
+}

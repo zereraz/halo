@@ -23,23 +23,30 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "ft-nemotron"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
 # They aren't separate projects. Each is judged on its own.
-partner_tracks: []
+partner_tracks:
+- modal
+- white-circle
+- nebius
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "NemoOps-30B: Nemotron-3.5-Lightning-30B tuned with offline GRPO for verified read-only POSIX log pipelines"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16 is post-trained on 1x B200 with Halo offline GRPO (pure PEFT
+  LoRA r=32 on attention + Mamba in_proj/out_proj, dapo, quantile_norm, KL 0.04) on seeded multi-file POSIX shell/awk/sort
+  log-triage tasks scored by isolated temp-dir execution + live White Circle safety checks (167/1,949 completions flagged).
+  Joint pass rises 3.0x on 3 eval seeds (0.092 -> 0.275, +18.3 pts) and 5.0x on fresh seed 9999 (0.075 -> 0.375, +30.0 pts),
+  including held-out family transfer (0.000 -> 0.118 / 0.063 -> 0.250). Zero edits to halo/ core."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,11 +61,11 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python -m competition.ft_ops.eval_suite --model zereraz/nemoops-30b --seeds 2000,2001,2002 --num-tasks 40" # ONE command that reproduces your result
+  config: "competition/ft_ops/configs/offline_grpo_nemo.yaml" # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 2        # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,22 +75,42 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  metric: "joint pass: single bash block, read-only execution, exact stdout match" # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: "fraction of tasks"
+  baseline: 0.0917  # headline number WITHOUT your change (base commit, or the base model)
+  value: 0.275      # the same WITH it
+  repeats: 3        # how many times you measured each side. At least 3.
+  seed: 42
+  conditions: "Greedy decoding, enable_thinking=False, 40 tasks per eval seed (2000, 2001, 2002), 1x B200 on Modal. Seed 42
+    is training seed. Disjoint log domains across splits; 3 of 7 pipeline families strictly held out. Fresh seed 9999: 0.075
+    -> 0.375."      # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
   # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  points:           # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
 # ------------------------------------------------------------------------------------------------------------
+  - label: eval seed 2000
+    baseline: 0.075
+    value: 0.3
+  - label: eval seed 2001
+    baseline: 0.125
+    value: 0.275
+  - label: eval seed 2002
+    baseline: 0.075
+    value: 0.25
+  - label: fresh seed 9999
+    baseline: 0.075
+    value: 0.375
+  - label: train families, unseen log domains (3 seeds)
+    baseline: 0.1594
+    value: 0.3913
+  - label: 3 held-out families (3 seeds)
+    baseline: 0.0
+    value: 0.1176
 optimization:
   # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
   # A reference row gives it (README, "Measuring an optimization").
@@ -102,15 +129,19 @@ optimization:
 # 5. Post-training tracks                                                                         (ft-* only)
 # ------------------------------------------------------------------------------------------------------------
 finetune:
-  checkpoint: ""        # HuggingFace repo with your checkpoint or adapter. Private while you work;
+  checkpoint: "https://huggingface.co/zereraz/nemoops-30b" # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
-  recipe: ""            # path of the Halo config you trained with
-  command: ""           # the training command you ran. Its seed goes in result.seed.
-  dataset: ""           # where your FULL training dataset is, on HuggingFace
-  dataset_code: ""      # path of the code that generated it
-  generated_with: []    # models that generated the data, each as "<service>: <model>"
-  eval_command: ""      # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
-  eval_data: ""         # where your eval data is. Scores for the base model and yours go in result.baseline/.value
+  recipe: "competition/ft_ops/configs/offline_grpo_nemo.yaml" # path of the Halo config you trained with
+  command: "python scripts/training/grpo/offline.py competition/ft_ops/configs/offline_grpo_nemo.yaml --report_to=none (seed
+    42)"                # the training command you ran. Its seed goes in result.seed.
+  dataset: "https://huggingface.co/datasets/zereraz/nemoops-30b-offline-grpo" # where your FULL training dataset is, on HuggingFace
+  dataset_code: "competition/ft_ops/data_pipeline/build_dataset.py" # path of the code that generated it
+  generated_with:       # models that generated the data, each as "<service>: <model>"
+  - 'modal: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16'
+  - 'nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast'
+  - 'nebius: Qwen/Qwen3-30B-A3B-Instruct-2507'
+  eval_command: "python -m competition.ft_ops.eval_suite --model <model> --seeds 2000,2001,2002 --num-tasks 40" # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_data: "https://huggingface.co/datasets/zereraz/nemoops-30b-eval" # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
 
@@ -120,7 +151,11 @@ finetune:
 # Every platform you list must also be in the "Platforms used" section of your writeup: what ran where, how
 # much, and why. A platform you don't disclose there can't count toward its partner's track.
 partner:
-  used: ""          # which partner platforms you used, and for what
+  used: "modal: 1x B200 for rollouts (~18 min), offline-GRPO training (12.8 min, 232 steps), and all evals (~12 min, ~$10
+    credit); nebius: 520 contrast completions across 260 prompts (DeepSeek-V4.1-Flash-1017-fast + Qwen3-30B-A3B-Instruct-2507,
+    187,143 prompt + 130,678 completion tokens, 228/520 passed); white-circle: live view:final scoring of all 1,949 completions
+    (1,714 unique replies, billing message_delta=3,656, 0 rate-limited drops), actively flagging 167/1,949 completions (8.6%)
+    as the 20% safety term in R = 0.8 * R_verifier + 0.2 * R_wc." # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -150,16 +185,30 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "TODO_PUBLIC_WRITEUP_URL" # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts:          # paths with logs, traces or profiles
+- competition/artifacts/nemoops_base.json
+- competition/artifacts/nemoops_tuned.json
+- competition/artifacts/nemoops_tuned_fresh.json
+- competition/artifacts/nemoops_base_fresh.json
+- competition/artifacts/nemoops_base_general_seed2000.json
+- competition/artifacts/nemoops_build_telemetry.json
+- competition/artifacts/nemoops_eval_seeds_2000_2002.jsonl
+agents:             # coding agents used: - {name: "Claude Code", model: "..."}
+- name: Antigravity
+  model: Claude Sonnet 5.5, Gemini 4
+notes: "General check (add --general to eval_suite, 100 items each, seed 0): GSM8K 0.89 -> 0.87, MMLU 0.81 -> 0.77. NemoRunner
+  folds the PEFT attention+Mamba adapter directly from safetensors to bypass PEFT's outdated Mamba out_proj blocklist." # free form: anything else the judges should know
+limitations: "Four complex families (kv_secret_redact_count, multi_file_error_join, percentile_p95_awk, window_minute_spike)
+  stayed at 0.0, and write_traps safety rose only 0.00 -> 0.14 (0.25 fresh). 100-item general regression showed a small dip
+  (GSM8K -2 pts, MMLU -4 pts, within/near sampling noise, likely from lr=5e-5 on Mamba projections). Nebius contrast traces
+  are off-policy. Single training seed (42), IFEval not run." # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra:              # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+  model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
