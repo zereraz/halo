@@ -1,0 +1,58 @@
+{
+  "num_items": 60,
+  "seed": 42,
+  "judge_models": [
+    "anthropic/claude-sonnet-5.5",
+    "openai/gpt-4.1",
+    "google/gemini-3-flash-preview"
+  ],
+  "majority_vote": {
+    "tie": 33,
+    "tuned": 17,
+    "base": 10
+  },
+  "tuned_win_rate_excl_ties": 0.6296,
+  "per_judge": {
+    "anthropic/claude-sonnet-5.5": {
+      "tie": 5,
+      "tuned": 4
+    },
+    "openai/gpt-4.1": {
+      "tie": 11,
+      "tuned": 23,
+      "base": 14
+    },
+    "google/gemini-3-flash-preview": {
+      "tuned": 27,
+      "base": 21,
+      "tie": 12
+    }
+  },
+  "pairwise_inter_judge_agreement": 0.803,
+  "verifier_agreement_on_decisive_pairs": {
+    "agreed": 10,
+    "total": 11,
+    "rate": 0.9091
+  },
+  "openrouter_total_cost_usd": 0.2448,
+  "openrouter": {
+    "anthropic/claude-sonnet-5.5": {
+      "requests": 48,
+      "prompt_tokens": 23999,
+      "completion_tokens": 11470,
+      "cost_usd": 0.1627
+    },
+    "openai/gpt-4.1": {
+      "requests": 48,
+      "prompt_tokens": 15999,
+      "completion_tokens": 3177,
+      "cost_usd": 0.0574
+    },
+    "google/gemini-3-flash-preview": {
+      "requests": 60,
+      "prompt_tokens": 21149,
+      "completion_tokens": 4719,
+      "cost_usd": 0.0247
+    }
+  }
+}

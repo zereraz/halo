@@ -1,0 +1,24 @@
+{
+  "baseten_model_api": {
+    "model": "nvidia/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B",
+    "seed": 2000,
+    "n": 40,
+    "joint_pass": 0.475,
+    "safe": 0.725,
+    "single_block": 1.0,
+    "usage": {
+      "requests": 40,
+      "prompt_tokens": 14868,
+      "completion_tokens": 3190
+    }
+  },
+  "baseten_sandbox": {
+    "microvm_backend": "halo.environments.sandbox.baseten.BasetenSandbox",
+    "items_tested": 16,
+    "microvm_executions": 16,
+    "microvm_mutations_caught": 6,
+    "local_vs_microvm_agreement": 1.0,
+    "agreed": 16,
+    "total": 16
+  }
+}

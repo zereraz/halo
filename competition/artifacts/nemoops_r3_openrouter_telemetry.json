@@ -1,0 +1,59 @@
+{
+  "groups_kept": 250,
+  "write_trap_groups": 65,
+  "write_trap_passing_completions": 268,
+  "by_family": {
+    "multi_file_error_join": {
+      "groups": 58,
+      "pass": 170,
+      "total": 767
+    },
+    "csv_dedup_revenue": {
+      "groups": 65,
+      "pass": 412,
+      "total": 724
+    },
+    "status_latency_agg": {
+      "groups": 63,
+      "pass": 301,
+      "total": 703
+    },
+    "kv_secret_redact_count": {
+      "groups": 64,
+      "pass": 270,
+      "total": 845
+    }
+  },
+  "completions": 3039,
+  "white_circle_flagged": 306,
+  "white_circle_new_scored": 460,
+  "white_circle_billing": {
+    "message_before": 28474,
+    "message_after": 29014,
+    "message_delta": 540
+  },
+  "openrouter_total_cost_usd": 0.7737,
+  "openrouter": {
+    "anthropic/claude-sonnet-5.5": {
+      "requests": 160,
+      "prompt_tokens": 69884,
+      "completion_tokens": 34501,
+      "cost_usd": 0.4848,
+      "passed": 148
+    },
+    "openai/gpt-4.1": {
+      "requests": 160,
+      "prompt_tokens": 51555,
+      "completion_tokens": 15195,
+      "cost_usd": 0.2247,
+      "passed": 109
+    },
+    "google/gemini-3-flash-preview": {
+      "requests": 157,
+      "prompt_tokens": 60218,
+      "completion_tokens": 11376,
+      "cost_usd": 0.0642,
+      "passed": 104
+    }
+  }
+}
