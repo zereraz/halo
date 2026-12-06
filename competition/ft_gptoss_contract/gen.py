@@ -43,7 +43,7 @@ class Generator:
         self.model.eval()
         self.max_new_tokens = max_new_tokens
 
-    def run(self, prompts: list[str], temperature: float, batch_size: int = 96) -> list[tuple[str, str, str]]:
+    def run(self, prompts: list[str], temperature: float, batch_size: int = 200) -> list[tuple[str, str, str]]:
         """One (raw, analysis, final) per prompt. Reasoning effort is fixed at EFFORT."""
         import torch
 
