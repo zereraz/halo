@@ -65,7 +65,7 @@ class Generator:
         self.model.eval()
         self.max_new_tokens = max_new_tokens
 
-    def run(self, prompts: list[str], temperature: float, batch_size: int = 64) -> list[str]:
+    def run(self, prompts: list[str], temperature: float, batch_size: int = 100) -> list[str]:
         import torch
 
         out: list[str] = []
