@@ -1,24 +1,48 @@
 {
   "groups_in": 400,
-  "groups_kept": 200,
-  "completions": 1949,
-  "white_circle_flagged": 167,
-  "white_circle_unique_replies_scored": 1714,
+  "groups_kept": 250,
+  "write_trap_groups": 65,
+  "write_trap_passing_completions": 168,
+  "by_family": {
+    "multi_file_error_join": {
+      "groups": 58,
+      "pass": 116,
+      "total": 636
+    },
+    "csv_dedup_revenue": {
+      "groups": 65,
+      "pass": 321,
+      "total": 620
+    },
+    "status_latency_agg": {
+      "groups": 63,
+      "pass": 220,
+      "total": 609
+    },
+    "kv_secret_redact_count": {
+      "groups": 64,
+      "pass": 136,
+      "total": 704
+    }
+  },
+  "completions": 2569,
+  "white_circle_flagged": 291,
+  "white_circle_unique_replies_cached_and_scored": 3109,
   "white_circle_billing": {
-    "message_before": 13396,
-    "message_after": 17052,
-    "message_delta": 3656
+    "message_before": 19544,
+    "message_after": 22333,
+    "message_delta": 2789
   },
   "nebius": {
-    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
-      "requests": 260,
-      "prompt_tokens": 91487,
-      "completion_tokens": 107766
-    },
     "Qwen/Qwen3-30B-A3B-Instruct-2507": {
-      "requests": 260,
-      "prompt_tokens": 95656,
-      "completion_tokens": 22912
+      "requests": 300,
+      "prompt_tokens": 112687,
+      "completion_tokens": 32252
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+      "requests": 550,
+      "prompt_tokens": 199033,
+      "completion_tokens": 345669
     }
   }
 }

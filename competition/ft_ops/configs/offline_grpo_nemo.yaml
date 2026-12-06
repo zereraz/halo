@@ -11,10 +11,10 @@ dataset:
   - data/nemoops_offline_grpo.jsonl
 test_size: 0.05
 
-# Pure PEFT on attention (q/k/v/o) + Mamba (in_proj/out_proj) -> ~150 MB adapter, zero EP needed.
+# Pure PEFT on attention (q/k/v/o) + Mamba (in_proj/out_proj) -> ~26 MB adapter, zero EP needed.
 use_peft: true
-lora_r: 32
-lora_alpha: 64
+lora_r: 24
+lora_alpha: 48
 lora_target_modules:
   - q_proj
   - k_proj
@@ -26,19 +26,19 @@ lora_target_modules:
 loss_type: dapo
 advantage_method: quantile_norm
 drop_degenerate_groups: true
-kl_beta: 0.04
-initial_min_log_prob: -0.5
-min_log_prob: -3.0
+kl_beta: 0.06
+initial_min_log_prob: -2.0
+min_log_prob: -6.0
 use_chunked_grpo_logprobs: true
 
 per_device_train_batch_size: 2
 per_device_eval_batch_size: 2
 gradient_accumulation_steps: 8
-num_train_epochs: 2.0
+num_train_epochs: 1.5
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: false
-learning_rate: 5.0e-05
+learning_rate: 3.5e-05
 weight_decay: 0.01
 lr_scheduler_type: cosine
 warmup_steps: 10

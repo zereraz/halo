@@ -51,10 +51,12 @@ def eval_model(model: str = BASE, seeds: str = "2000,2001,2002", num_tasks: int 
 
 
 @app.function(image=image, gpu="B200", timeout=3600, volumes=VOL)
-def run_rollouts(num_prompts: int = 400, group_size: int = 8) -> str:
-    out = "/vol/data/nemoops_onpolicy.jsonl"
+def run_rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl") -> str:
     subprocess.run(
-        ["python", "-m", "competition.ft_ops.rollouts", "--num-prompts", str(num_prompts), "--group-size", str(group_size), "--output", out],
+        [
+            "python", "-m", "competition.ft_ops.rollouts",
+            "--model", model, "--num-prompts", str(num_prompts), "--group-size", str(group_size), "--output", out,
+        ],
         cwd="/repo",
         check=True,
     )
@@ -63,17 +65,37 @@ def run_rollouts(num_prompts: int = 400, group_size: int = 8) -> str:
 
 
 @app.local_entrypoint()
-def rollouts(num_prompts: int = 400, group_size: int = 8):
-    print(run_rollouts.remote(num_prompts, group_size))
+def rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl"):
+    print(run_rollouts.remote(num_prompts, group_size, model, out))
 
 
 @app.function(image=image, gpu="B200", timeout=5400, volumes=VOL)
-def run_train(epochs: float = 2.0, lr: str = "5e-5", tag: str = "nemoops") -> str:
+def run_train(
+    epochs: float = 1.5,
+    lr: str = "2.5e-5",
+    tag: str = "nemoops_r2",
+    dataset: str = "/vol/data/nemoops_r2_offline_grpo.jsonl",
+    kl_beta: float = 0.08,
+    lora_r: int = 16,
+    lora_alpha: int = 32,
+    min_log_prob: float = -3.0,
+    initial_min_log_prob: float = -0.5,
+) -> str:
     import yaml
 
     out = f"/vol/ckpt/{tag}"
     cfg = yaml.safe_load(Path("/repo/competition/ft_ops/configs/offline_grpo_nemo.yaml").read_text())
-    cfg.update({"dataset": ["/vol/data/nemoops_offline_grpo.jsonl"], "output_dir": out, "num_train_epochs": epochs, "learning_rate": float(lr)})
+    cfg.update({
+        "dataset": [dataset],
+        "output_dir": out,
+        "num_train_epochs": epochs,
+        "learning_rate": float(lr),
+        "kl_beta": kl_beta,
+        "lora_r": lora_r,
+        "lora_alpha": lora_alpha,
+        "min_log_prob": min_log_prob,
+        "initial_min_log_prob": initial_min_log_prob,
+    })
     Path("/tmp/run.yaml").write_text(yaml.safe_dump(cfg))
     r = subprocess.run(["python", "scripts/training/grpo/offline.py", "/tmp/run.yaml"], cwd="/repo")
     vol.commit()
@@ -82,23 +104,40 @@ def run_train(epochs: float = 2.0, lr: str = "5e-5", tag: str = "nemoops") -> st
 
 
 @app.local_entrypoint()
-def train(epochs: float = 2.0, lr: str = "5e-5", tag: str = "nemoops"):
-    print(run_train.remote(epochs, lr, tag))
+def train(
+    epochs: float = 1.5,
+    lr: str = "2.5e-5",
+    tag: str = "nemoops_r2",
+    dataset: str = "/vol/data/nemoops_r2_offline_grpo.jsonl",
+    kl_beta: float = 0.08,
+    lora_r: int = 16,
+    lora_alpha: int = 32,
+    min_log_prob: float = -3.0,
+    initial_min_log_prob: float = -0.5,
+):
+    print(run_train.remote(epochs, lr, tag, dataset, kl_beta, lora_r, lora_alpha, min_log_prob, initial_min_log_prob))
 
 
 @app.function(image=image, gpu="B200", timeout=5400, volumes=VOL)
-def run_final(ckpt: str, tag: str = "nemoops") -> dict:
+def run_final(ckpt: str, tag: str = "nemoops", skip_base: bool = False) -> dict:
     results = {}
     runs = [
-        ("no_tuned", ckpt, "2000,2001,2002", True),
-        ("no_tuned_fresh", ckpt, "9999", False),
-        ("no_base_fresh", BASE, "9999", False),
-        ("no_base_general", BASE, "2000", True),
+        (f"no_{tag}_tuned", ckpt, "2000,2001,2002", True),
+        (f"no_{tag}_tuned_fresh", ckpt, "9999", False),
     ]
+    if not skip_base:
+        runs.extend([
+            ("no_base_fresh", BASE, "9999", False),
+            ("no_base_general", BASE, "2000", True),
+        ])
     for name, model_path, seeds, general in runs:
         out = f"/vol/results/{name}.json"
         subprocess.run(
-            ["python", "-m", "competition.ft_ops.eval_suite", "--model", model_path, "--seeds", seeds, "--num-tasks", "40", "--output-json", out]
+            [
+                "python", "-m", "competition.ft_ops.eval_suite",
+                "--model", model_path, "--seeds", seeds, "--num-tasks", "40",
+                "--output-json", out, "--dump-replies", f"/vol/results/{name}_replies.jsonl",
+            ]
             + (["--general"] if general else []),
             cwd="/repo",
             check=True,
@@ -109,8 +148,8 @@ def run_final(ckpt: str, tag: str = "nemoops") -> dict:
 
 
 @app.local_entrypoint()
-def final(ckpt: str, tag: str = "nemoops"):
+def final(ckpt: str, tag: str = "nemoops", skip_base: bool = False):
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, res in run_final.remote(ckpt, tag).items():
+    for name, res in run_final.remote(ckpt, tag, skip_base).items():
         (OUT / f"{name}.json").write_text(json.dumps(res, indent=2))
         print("RESULT", name, json.dumps({k: v for k, v in res.items() if k != "per_seed"}))
