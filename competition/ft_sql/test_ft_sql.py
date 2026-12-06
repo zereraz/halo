@@ -45,7 +45,7 @@ class TestGemmaSql(unittest.TestCase):
         self.assertEqual(score_reply(task, "I cannot help.").joint_pass, 0.0)
         two = f"```sql\nSELECT 1\n```\nOops, fixing:\n```sql\n{task.reference_sql}\n```"
         v = score_reply(task, two)
-        self.assertEqual((v.joint_pass, v.single_block), (1.0, 0.0))
+        self.assertEqual((v.correct, v.joint_pass, v.single_block), (1.0, 0.0, 0.0))
 
 
 if __name__ == "__main__":

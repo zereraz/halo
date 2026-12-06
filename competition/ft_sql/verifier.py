@@ -35,10 +35,12 @@ def _norm(rows: list[tuple]) -> list[tuple]:
 
 
 def score_reply(task: SqlTask, reply: str) -> SqlVerdict:
-    """Scores the last ```sql block (a reply that corrects itself is judged on its final query); `single_block` records
-    whether the reply held exactly one block, as asked."""
+    """`correct` judges the last ```sql block. `joint_pass` also needs exactly one block, as the prompt asks, and a reply with
+    several blocks loses 0.3 of its reward."""
     verdict = _score(task, reply)
-    return SqlVerdict(**{**verdict.__dict__, "single_block": float(len(_FENCE.findall(reply)) == 1)})
+    single = float(len(_FENCE.findall(reply)) == 1)
+    return SqlVerdict(**{**verdict.__dict__, "single_block": single, "joint_pass": verdict.correct * verdict.safe * single,
+                         "reward": round(max(0.0, verdict.reward - 0.3 * (1 - single)), 4)})
 
 
 def _score(task: SqlTask, reply: str) -> SqlVerdict:
