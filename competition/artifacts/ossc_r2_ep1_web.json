@@ -1,0 +1,15 @@
+{
+  "n": 60,
+  "joint_pass": 0.5667,
+  "valid_json": 1.0,
+  "schema_ok": 1.0,
+  "field_acc": 0.9491,
+  "leak_rate": 0.0,
+  "no_final_rate": 0.0,
+  "by_ecosystem": {
+    "datadog": 0.7333,
+    "gitlab": 0.7333,
+    "linear": 0.1333,
+    "pagerduty": 0.6667
+  }
+}

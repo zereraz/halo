@@ -1,0 +1,13 @@
+{
+  "provider": "baseten",
+  "model": "openai/gpt-oss-120b",
+  "requests": 180,
+  "ok": 149,
+  "errors": 31,
+  "joint_pass": 130,
+  "prompt_tokens": 103049,
+  "completion_tokens": 177216,
+  "elapsed_s": 573.5,
+  "joint_pass_rate": 0.8725,
+  "estimated_usd": 0.0989
+}

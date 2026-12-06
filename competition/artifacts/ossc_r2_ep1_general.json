@@ -1,0 +1,7 @@
+{
+  "model": "/vol/ckpt/ossc_r2/checkpoint-418",
+  "n_per_benchmark": 100,
+  "seed": 0,
+  "gsm8k": 0.9,
+  "mmlu": 0.82
+}

@@ -1,0 +1,278 @@
+{
+  "api_endpoint": "https://api.firecrawl.dev/v2/scrape",
+  "total_pages_attempted": 20,
+  "total_pages_ok": 20,
+  "total_credits_used": 20,
+  "ecosystems": {
+    "stripe": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://docs.stripe.com/api/payment_intents/object",
+          "title": "The PaymentIntent object | Stripe API Reference",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.78,
+          "markdown_chars": 77781,
+          "sha256": "8cbfc0c6ce8ee3c7ea5e2584f1d01d8314ffac594319ad4fa6e8e63dc330bc1a",
+          "snippet": "Find anything\n`/`\nAsk AI\n[Introduction](https://docs.stripe.com/api)\n[Authentication](https://docs.stripe.com/api/authentication)\n[Errors](https://docs.stripe.com/api/errors)\n[Expanding Responses](https://docs.stripe.com/api/expanding_objects)\n[Idempotent requests](https://docs.stripe.com/api/idempotent_requests)\n[Include-dependent response values (API v2)](https://docs.stripe.com/api/include_dependent_response_values)\n[Metadata](https://docs.stripe.com/api/metadata)\n[Pagination](https://docs.stripe.com/api/pagination)\n[Request IDs](https://docs.stripe.com/api/request_ids)\n[Connected Accounts](https://docs.stripe.com/api/connected-accounts)\n[Versioning](https://docs.stripe.com/api/versioning)\n[Enums](https://docs.stripe.com/api/enums)\nCore Resources\n[Accountsv2](https://docs.stripe.com/api/v2/core/accounts)\n[Account Linksv2](https://docs.stripe.com/api/v2/core/account-links)\n[Account Tokensv2](https://docs.stripe.com/api/v2/core/account-tokens)\n[US Bank Accountsv2](https://docs.stripe.com/api/v2/core/vault/us-bank-accounts)\n[GB Bank Accountsv2](https://docs.stripe.com/api/v2/core/vault/gb-bank-accounts)\n[Balances](https://docs.stripe.com/api/balance)\n[Balance Transactions](https://"
+        },
+        {
+          "ok": true,
+          "url": "https://docs.stripe.com/api/charges/object",
+          "title": "The Charge object | Stripe API Reference",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.68,
+          "markdown_chars": 44764,
+          "sha256": "bb75b4a40fef64fcf57b9f1a19d3ac3edb616c652828147bcc6473d9c189d0df",
+          "snippet": "Find anything\n`/`\nAsk AI\n[Introduction](https://docs.stripe.com/api)\n[Authentication](https://docs.stripe.com/api/authentication)\n[Errors](https://docs.stripe.com/api/errors)\n[Expanding Responses](https://docs.stripe.com/api/expanding_objects)\n[Idempotent requests](https://docs.stripe.com/api/idempotent_requests)\n[Include-dependent response values (API v2)](https://docs.stripe.com/api/include_dependent_response_values)\n[Metadata](https://docs.stripe.com/api/metadata)\n[Pagination](https://docs.stripe.com/api/pagination)\n[Request IDs](https://docs.stripe.com/api/request_ids)\n[Connected Accounts](https://docs.stripe.com/api/connected-accounts)\n[Versioning](https://docs.stripe.com/api/versioning)\n[Enums](https://docs.stripe.com/api/enums)\nCore Resources\n[Accountsv2](https://docs.stripe.com/api/v2/core/accounts)\n[Account Linksv2](https://docs.stripe.com/api/v2/core/account-links)\n[Account Tokensv2](https://docs.stripe.com/api/v2/core/account-tokens)\n[US Bank Accountsv2](https://docs.stripe.com/api/v2/core/vault/us-bank-accounts)\n[GB Bank Accountsv2](https://docs.stripe.com/api/v2/core/vault/gb-bank-accounts)\n[Balances](https://docs.stripe.com/api/balance)\n[Balance Transactions](https://"
+        }
+      ]
+    },
+    "github": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://docs.github.com/en/webhooks/webhook-events-and-payloads",
+          "title": "Webhook events and payloads - GitHub Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.95,
+          "markdown_chars": 185572,
+          "sha256": "70f221220edc14109fdfb393ed003ec17ab67e5ae2ea87d58bc0f33ff1722d74",
+          "snippet": "[Skip to main content](https://docs.github.com/en/webhooks/webhook-events-and-payloads#main-content)\n[Skip to content](https://docs.github.com/en/webhooks/webhook-events-and-payloads#main-content)\nCollapse sidebar\nExpand sidebar\nIn this articledeploy\\_key\n# Webhook events and payloads\nLearn about when each webhook event occurs and what the payload contains.\n## In this article\n## [About webhook events and payloads](https://docs.github.com/en/webhooks/webhook-events-and-payloads\\#about-webhook-events-and-payloads)\nYou can create webhooks that subscribe to the events listed on this page. To limit the number of HTTP requests to your server, you should only subscribe to the specific events that you plan on handling. For more information, see [Creating webhooks](https://docs.github.com/en/webhooks/using-webhooks/creating-webhooks).\nEach webhook event on this page includes a description of the webhook properties for that event. If the event has multiple actions, the properties corresponding to each action are included.\nEach event is only available to specific types of webhooks. For example, an organization webhook can subscribe to the `team` event, but a repository webhook cannot. The des"
+        },
+        {
+          "ok": true,
+          "url": "https://docs.github.com/en/rest/issues/issues",
+          "title": "REST API endpoints for issues - GitHub Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.89,
+          "markdown_chars": 157248,
+          "sha256": "7d2ab0207937a7773beed394d079f61f9e993f217a6dc2c963d0a24d298b48a3",
+          "snippet": "[Skip to main content](https://docs.github.com/en/rest/issues/issues?apiVersion=2026-03-10#main-content)\n[Skip to content](https://docs.github.com/en/rest/issues/issues?apiVersion=2026-03-10#main-content)\nCollapse sidebar\nExpand sidebar\nIn this articleList repository issues\nThe REST API is now versioned.For more information, see \" [About API versioning](https://docs.github.com/rest/overview/api-versions).\"\n# REST API endpoints for issues\nUse the REST API to manage issues and pull requests.\n## [List issues assigned to the authenticated user](https://docs.github.com/en/rest/issues/issues?apiVersion=2026-03-10\\#list-issues-assigned-to-the-authenticated-user)\nList issues assigned to the authenticated user across all visible repositories including owned repositories, member\nrepositories, and organization repositories. You can use the `filter` query parameter to fetch issues that are not\nnecessarily assigned to you.\nNote\nGitHub's REST API considers every pull request an issue, but not every issue is a pull request. For this reason, \"Issues\" endpoints may return both issues and pull requests in the response. You can identify pull requests by the `pull_request` key. Be aware that the `id` "
+        }
+      ]
+    },
+    "cloudflare": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/",
+          "title": "DNS record types \u00b7 Cloudflare DNS docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.21,
+          "markdown_chars": 25083,
+          "sha256": "9c40ed9c2e3979b273bef88de573c05ae50eaa8608a8077e0fb9466222d65fa6",
+          "snippet": "[Skip to content](https://developers.cloudflare.com/dns/manage-dns-records/reference/dns-record-types/#main-content)\n> Documentation Index\n>\n> Fetch the complete documentation index at: https://developers.cloudflare.com/dns/llms.txt\n>\n> Use this file to discover all available pages before exploring further.\n# DNS record types\nThis page provides information about some of the different types of DNS records that you can manage on Cloudflare. For guidance on how to add, edit, or delete DNS records, refer to [Manage DNS records](https://developers.cloudflare.com/dns/manage-dns-records/how-to/create-dns-records/).\n* * *\n## IP address resolution\nAt least one **IP address resolution** record is required for each domain on Cloudflare. These records are the only ones you can [proxy](https://developers.cloudflare.com/dns/proxy-status/) through Cloudflare.\n### A and AAAA\n[A and AAAA records \u2197\ufe0e](https://www.cloudflare.com/learning/dns/dns-records/dns-a-record/) map a domain name to one or multiple IPv4 or IPv6 address(es).\nThese records include the following fields:\n- **Name**: A subdomain or the zone apex (`@`).\n- The name must be composed of labels of 63 characters or less (`label1.label2.lab"
+        },
+        {
+          "ok": true,
+          "url": "https://developers.cloudflare.com/api/resources/dns/subresources/records/models/record/",
+          "title": "",
+          "status_code": 404,
+          "credits_used": 1,
+          "elapsed_s": 1.14,
+          "markdown_chars": 227,
+          "sha256": "e7421120230550be67807bd555826706444c0ae66830e93befa3ce451c3a2efd",
+          "snippet": "<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=UTF-8\"><meta name=\"color-scheme\" content=\"light dark\"></head><body><pre style=\"word-wrap: break-word; white-space: pre-wrap;\">Not Found</pre></body></html>"
+        }
+      ]
+    },
+    "slack": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://api.slack.com/types/event",
+          "title": "event type | Slack",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 0.94,
+          "markdown_chars": 5436,
+          "sha256": "5fe08c4faf35955c0169e5d681daa11282932a2af805ff28e6cf74497914be3d",
+          "snippet": "API object type\n# event\n### JSON schema\nAll delivered events follow this liberal [JSON Schema](http://json-schema.org/) specification. Documentation on [event types](https://api.slack.com/events/api) and our [Events API spec](https://github.com/slackapi/slack-api-specs) provide detail on specific event types.\n```json\nCopy{\n\"$schema\": \"http://json-schema.org/draft-07/schema#\",\n\"title\": \"Standard event wrapper for the Events API\",\n\"description\": \"Adapted from auto-generated content\",\n\"type\": \"object\",\n\"additionalProperties\": true,\n\"required\": [\\\n\"token\",\\\n\"team_id\",\\\n\"api_app_id\",\\\n\"event\",\\\n\"type\",\\\n\"event_id\",\\\n\"event_time\",\\\n\"authed_users\"\\\n],\n\"properties\": {\n\"token\": {\n\"title\": \"A verification token to validate the event originated from Slack\",\n\"type\": \"string\""
+        },
+        {
+          "ok": true,
+          "url": "https://api.slack.com/methods/chat.postMessage",
+          "title": "chat.postMessage method | Slack Developer Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.27,
+          "markdown_chars": 32595,
+          "sha256": "67644a29125f647a07d96408bdc480f1461319d0d80db9d096c975e0d0cb9573",
+          "snippet": "reference\n[Skip to main content](https://docs.slack.dev/reference/methods/chat.postMessage/#__docusaurus_skipToContent_fallback)\nCopy as markdown\nOn this page\nDocsCall generator\n## Facts [\u200b](https://docs.slack.dev/reference/methods/chat.postMessage/\\#facts \"Direct link to Facts\")\n**Description** Sends a message to a channel.\n**Method Access**\n- HTTP\n- Slack CLI\n- JavaScript\n- Python\n- Java\n```text\nPOST https://slack.com/api/chat.postMessage\n```\n![](https://docs.slack.dev/img/devhub-icons/copy.svg)\n[![slack-cli](https://docs.slack.dev/img/logos/slack-cli.png)](https://docs.slack.dev/tools/slack-cli)\n```text\nslack api chat.postMessage\n```\n![](https://docs.slack.dev/img/devhub-icons/copy.svg)\n[![bolt-js](https://docs.slack.dev/img/logos/bolt-js-logo.svg)](https://docs.slack.dev/tools/bolt-js)\n```text\napp.client.chat.postMessage"
+        }
+      ]
+    },
+    "twilio": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://www.twilio.com/docs/messaging/api/message-resource",
+          "title": "Messages resource | Twilio",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.94,
+          "markdown_chars": 92890,
+          "sha256": "6be8fcaeeca5d9cd10abb51d828c510318d802f590a4b4a8e69abfb303db5a91",
+          "snippet": "[Skip to content](https://www.twilio.com/docs/messaging/api/message-resource#twilio-docs-content-area) [Skip to navigation](https://www.twilio.com/docs/messaging/api/message-resource#twilio-docs-sidebar-nav) [Skip to topbar](https://www.twilio.com/docs/messaging/api/message-resource#twilio-docs-topbar)\nSearch`\u2318`  `K`\nSearch`\u2318`  `K`\nPage tools\nCopy as markdown\nUseful for sharing or LLM\nCopy and view\nCopy as markdown [View as markdown](https://www.twilio.com/docs/messaging/api/message-resource.md)\n* * *\nOpen in assistant\n[Open in ChatGPT](https://chatgpt.com/?hint=search&q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fapi%2Fmessage-resource.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Claude](https://claude.ai/new?q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fapi%2Fmessage-resource.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Cursor](https://cursor.com/link/prompt?text=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fapi%2Fmessage-resource.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Perplexity](https://www.perplexity.ai/search?q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fapi%2Fmessage-resource.md"
+        },
+        {
+          "ok": true,
+          "url": "https://www.twilio.com/docs/messaging/guides/webhook-request",
+          "title": "Twilio's request to your incoming message Webhook URL | Twilio",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.22,
+          "markdown_chars": 17056,
+          "sha256": "c3a89fab6cd0bbbb4464478a82a5038413ed068bdcba2103590fc6f5db5641d9",
+          "snippet": "[Skip to content](https://www.twilio.com/docs/messaging/guides/webhook-request#twilio-docs-content-area) [Skip to navigation](https://www.twilio.com/docs/messaging/guides/webhook-request#twilio-docs-sidebar-nav) [Skip to topbar](https://www.twilio.com/docs/messaging/guides/webhook-request#twilio-docs-topbar)\nSearch`` `K`\nSearch`` `K`\nPage tools\nCopy as markdown\nUseful for sharing or LLM\nCopy and view\nCopy as markdown [View as markdown](https://www.twilio.com/docs/messaging/guides/webhook-request.md)\n* * *\nOpen in assistant\n[Open in ChatGPT](https://chatgpt.com/?hint=search&q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fguides%2Fwebhook-request.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Claude](https://claude.ai/new?q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fguides%2Fwebhook-request.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Cursor](https://cursor.com/link/prompt?text=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fguides%2Fwebhook-request.md%20so%20I%20can%20ask%20questions%20about%20it) [Open in Perplexity](https://www.perplexity.ai/search?q=Read%20https%3A%2F%2Fwww.twilio.com%2Fdocs%2Fmessaging%2Fguides%2Fwebhoo"
+        }
+      ]
+    },
+    "pagerduty": {
+      "split": "eval",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://developer.pagerduty.com/docs/events-api-v2-overview",
+          "title": "Events API v2 Overview | PagerDuty Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.13,
+          "markdown_chars": 9864,
+          "sha256": "d7f24feea111f56253682568e6831229903171ac826f188d2462d04b18fe9c24",
+          "snippet": "For AI agents and assistants: visit https://docs.pagerduty.com/llms.txt for the index.\nDeveloper\n# Events API v2 Overview\nDescribes the asynchronous Events API v2, which ingests alert and change events and routes them to a PagerDuty service for processing.\nCopy Page [View as Markdown](https://docs.pagerduty.com/developer/events-api-v2-overview.md) Open in ClaudeOpen in ChatGPT\nThe Events API v2 is a highly reliable, highly available **asynchronous API** that ingests machine events from monitoring tools and other systems like code repositories, observability platforms, automated workflow tools, and configuration management systems. Events sent to this API are ultimately routed to a [PagerDuty service](https://docs.pagerduty.com/incident-management/services/services-and-integrations) and processed.\n## [Event Types](https://docs.pagerduty.com/developer/events-api-v2-overview\\#event-types)\nThe Events API v2 can ingest multiple types of events. Each event type is described below.\n| Event Type | Description | Example Events | Notifications can be sent? |\n| --- | --- | --- | --- |\n| [Alert](https://docs.pagerduty.com/developer/send-alert-event) | A problem in a machine monitored system. <"
+        },
+        {
+          "ok": true,
+          "url": "https://developer.pagerduty.com/docs/webhooks-overview",
+          "title": "Webhooks Overview | PagerDuty Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 4.86,
+          "markdown_chars": 28586,
+          "sha256": "b298e42ea02a86a8960e7d7d252d30f97282fa47404e6dd42ab3f5091ea7a6eb",
+          "snippet": "For AI agents and assistants: visit https://docs.pagerduty.com/llms.txt for the index.\nDeveloper\n# Webhooks Overview\nIntroduces v3 webhook subscriptions, covering event type selection, delivery filtering, and the HTTP delivery method setup.\nCopy Page [View as Markdown](https://docs.pagerduty.com/developer/webhooks-overview.md) Open in ClaudeOpen in ChatGPT\nOur latest version of Webhooks is V3.\nV3 webhooks provide the foundation for the future of PagerDuty webhooks. When compared with previous versions, they provide additional event types to signal changes to incident priorities and incident responders. They also provide additional filtering capabilities.\nTo get started with v3 webhooks, create a _webhook subscription_ using the [Webhook Subscriptions API](https://docs.pagerduty.com/developer/api/reference/rest/webhooks/create-webhook-subscription).\n> ## [Migrate to V3 Webhook Subscriptions](https://docs.pagerduty.com/developer/webhooks-overview\\#migrate-to-v3-webhook-subscriptions)\n>\n> If you are currently using [V1/V2 webhook extensions](https://docs.pagerduty.com/integrations/webhooks) and need to migrate them to V3 webhook subscriptions, please follow our [migration guide](https"
+        }
+      ]
+    },
+    "linear": {
+      "split": "eval",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://linear.app/developers/webhooks",
+          "title": "Webhooks \u2013 Linear Developers",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.23,
+          "markdown_chars": 15779,
+          "sha256": "2524155bb05948fa409de20d38768baf149210f45f18ff48326ffc902d483e43",
+          "snippet": "[Skip to content \u2192](https://linear.app/developers/webhooks#skip-nav)\n# Webhooks\nLinear provides **webhooks** which allow you to receive HTTP push notifications whenever data is created, updated or removed. This allows you to build integrations that respond to changes in real time, such as triggering CI builds, updating external systems, or sending messages based on issue activity.\nYou can use the [Webhooks schema explorer](https://studio.apollographql.com/public/Linear-Webhooks/variant/current/schema/reference/objects) to look up the object types used in webhook payloads.\nWebhooks are specific to an `Organization`, but you can configure webhooks to provide updates from all public teams, or a single team to satisfy the needs of each team in your organization.\nPlease visit [your application\u2019s settings](https://linear.app/settings/api) to configure webhooks.\nAdditionally, [OAuth applications](https://linear.app/developers/oauth-2-0-authentication) can configure webhook settings. Once those settings are configured, each time a new organization authorizes the given application, a webhook will be created for that organization that posts to the provided webhook URL, as described below. If"
+        },
+        {
+          "ok": true,
+          "url": "https://linear.app/developers/graphql",
+          "title": "Getting started \u2013 Linear Developers",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.2,
+          "markdown_chars": 10878,
+          "sha256": "32eb5e2281b343c54c9a948ed88c0edbf427788441bbfcd8d6811f19df9478a6",
+          "snippet": "[Skip to content \u2192](https://linear.app/developers/graphql#skip-nav)\n# Getting started\nLinear\u2019s public API is built using GraphQL. It\u2019s the same API we use internally for developing our applications. If you are new to GraphQL, Apollo has [resources for beginners](https://blog.apollographql.com/the-basics-of-graphql-in-5-links-9e1dc4cac055). The official [GraphQL documentation](https://graphql.org/) is another good starting point.\n## Endpoint [\u2060](https://linear.app/developers/graphql\\#endpoint)\nLinear\u2019s GraphQL endpoint is:\n```\nhttps://api.linear.app/graphql\n```\nIt supports introspection so you can query the whole schema.\n## Authentication [\u2060](https://linear.app/developers/graphql\\#authentication)\nThe Linear API supports personal API keys and OAuth2 authentication.\n### OAuth [\u2060](https://linear.app/developers/graphql\\#oauth)\nIf you\u2019re building an application for others to use, we recommend you use [OAuth2 authentication](https://linear.app/developers/oauth-2-0-authentication). Once you complete the authentication flow and acquire an access token, pass it with the header `Authorization: Bearer <ACCESS_TOKEN>`\n```\ncurl \\\n-X POST \\\n-H \"Content-Type: application/json\" \\\n-H \"Authorization:"
+        }
+      ]
+    },
+    "datadog": {
+      "split": "eval",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://docs.datadoghq.com/api/latest/events/",
+          "title": "Events - Datadog API",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 2.38,
+          "markdown_chars": 8532,
+          "sha256": "3f75f770c26a877aaab1643e7adcc07437ce62e59e92d43a440a66a99ffb7736",
+          "snippet": "For AI agents: A markdown version of this page is available at [https://docs.datadoghq.com/api/latest/events.md](https://docs.datadoghq.com/api/latest/events.md). A documentation index is available at [/llms.txt](https://docs.datadoghq.com/llms.txt).\n[![home](<Base64-Image-Removed>)Home](https://www.datadoghq.com/) [![docs](<Base64-Image-Removed>)Docs](https://docs.datadoghq.com/) [![api](<Base64-Image-Removed>)API](https://docs.datadoghq.com/api/latest/)\n/\n- Overview\n- [Authorization Scopes for OAuth Clients](https://docs.datadoghq.com/api/latest/scopes/)\n- [Rate Limits](https://docs.datadoghq.com/api/latest/rate-limits/)\n- [Using the API](https://docs.datadoghq.com/api/latest/using-the-api/)\n- [Changelog](https://docs.datadoghq.com/api/changelog/)\n- Action Connection\n- Actions Datastores\n- Agent Health\n- Agent Observability\n- Agentless Scanning\n- AI Gateway\n- AI Guard\n- Annotations\n- Anthropic Usage And Costs Integration\n- API Management\n- APM\n- APM Retention Filters\n- APM Trace\n- App Builder\n- Application Security\n- Audit\n- Authentication"
+        },
+        {
+          "ok": true,
+          "url": "https://docs.datadoghq.com/api/latest/monitors/",
+          "title": "Monitors - Datadog API",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 2.34,
+          "markdown_chars": 29502,
+          "sha256": "6f0a031cb9a873bde038c721fd95bc07897cdb4ba5ff21a90433cc6967e6d2c0",
+          "snippet": "For AI agents: A markdown version of this page is available at [https://docs.datadoghq.com/api/latest/monitors.md](https://docs.datadoghq.com/api/latest/monitors.md). A documentation index is available at [/llms.txt](https://docs.datadoghq.com/llms.txt).\n[![home](<Base64-Image-Removed>)Home](https://www.datadoghq.com/) [![docs](<Base64-Image-Removed>)Docs](https://docs.datadoghq.com/) [![api](<Base64-Image-Removed>)API](https://docs.datadoghq.com/api/latest/)\n/\n- Overview\n- [Authorization Scopes for OAuth Clients](https://docs.datadoghq.com/api/latest/scopes/)\n- [Rate Limits](https://docs.datadoghq.com/api/latest/rate-limits/)\n- [Using the API](https://docs.datadoghq.com/api/latest/using-the-api/)\n- [Changelog](https://docs.datadoghq.com/api/changelog/)\n- Action Connection\n- Actions Datastores\n- Agent Health\n- Agent Observability\n- Agentless Scanning\n- AI Gateway\n- AI Guard\n- Annotations\n- Anthropic Usage And Costs Integration\n- API Management\n- APM\n- APM Retention Filters\n- APM Trace\n- App Builder\n- Application Security\n- Audit\n- Authentication"
+        }
+      ]
+    },
+    "discord": {
+      "split": "train",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://discord.com/developers/docs/resources/webhook",
+          "title": "Webhook Resource - Documentation - Discord",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.65,
+          "markdown_chars": 154167,
+          "sha256": "ca852e65984ffb3371cb59f04152c589d9a5cd386c16c9b2ca26438d01ebced0",
+          "snippet": "> ## Documentation Index\n>\n> Fetch the complete documentation index at: [/llms.txt](https://docs.discord.com/llms.txt)\n>\n> Use this file to discover all available pages before exploring further.\n[Skip to main content](https://docs.discord.com/developers/resources/webhook#content-area)\nWebhooks are a low-effort way to post messages to channels in Discord. They do not require a bot user or authentication to use.Apps can also subscribe to webhook events (i.e. outgoing webhooks) when events happen _in_ Discord, which is detailed in the [Webhook Events](https://docs.discord.com/developers/events/webhook-events) documentation.\n### [Navigate to header: Webhook Object](https://docs.discord.com/developers/resources/webhook\\#webhook-object) Webhook Object\nUsed to represent a webhook.\n###### Webhook Structure\n| Field | Type | Description |\n| --- | --- | --- |\n| id | snowflake | the id of the webhook |\n| type | integer | the [type](https://docs.discord.com/developers/resources/webhook#webhook-object-webhook-types) of the webhook |\n| guild\\_id? | ?snowflake | the guild id this webhook is for, if any |\n| channel\\_id | ?snowflake | the channel id this webhook is for, if any |\n| user? | [user](htt"
+        },
+        {
+          "ok": true,
+          "url": "https://discord.com/developers/docs/resources/message",
+          "title": "Message Resource - Documentation - Discord",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 2.11,
+          "markdown_chars": 394943,
+          "sha256": "d205c11b194d2146d50238dfb6c7ba7bb7feee54741e47c1bc6565c2cd888c69",
+          "snippet": "> ## Documentation Index\n>\n> Fetch the complete documentation index at: [/llms.txt](https://docs.discord.com/llms.txt)\n>\n> Use this file to discover all available pages before exploring further.\n[Skip to main content](https://docs.discord.com/developers/resources/message#content-area)\n### [Navigate to header: Message Object](https://docs.discord.com/developers/resources/message\\#message-object) Message Object\nRepresents a message sent in a channel within Discord.\n###### Message Structure\nFields specific to the `MESSAGE_CREATE` and `MESSAGE_UPDATE` events are listed in the [Gateway documentation](https://docs.discord.com/developers/events/gateway-events#message-create).\nAn app will receive empty values in the `content`, `embeds`, `attachments`, and `components` fields while `poll` will be omitted if they have not configured (or been approved for) the [`MESSAGE_CONTENT` privileged intent (`1 << 15`)](https://docs.discord.com/developers/events/gateway#message-content-intent).\n| Field | Type | Description |\n| --- | --- | --- |\n| id | snowflake | id of the message |\n| channel\\_id | snowflake | id of the channel the message was sent in |\n| author \\[1\\] | [user](https://docs.discord.com/d"
+        }
+      ]
+    },
+    "gitlab": {
+      "split": "eval",
+      "pages": [
+        {
+          "ok": true,
+          "url": "https://docs.gitlab.com/user/project/integrations/webhook_events/",
+          "title": "Webhook events | GitLab Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 1.82,
+          "markdown_chars": 120718,
+          "sha256": "50a3abcb5dcd294dd43144065219b05b80abd8447d20fa4c88a089ed39702838",
+          "snippet": "/\n* * *\n# Webhook events\n- Tier: Free, Premium, Ultimate\n- Offering: GitLab.com, GitLab Self-Managed, GitLab Dedicated\nHistory\n- Timestamp format in payloads [changed](https://gitlab.com/gitlab-org/gitlab/-/work_items/622832) from `YYYY-MM-DD HH:MM:SS` with a time zone (`2016-08-12 15:23:28 UTC`) to ISO 8601 with millisecond precision and a time zone designator (`2016-08-12T15:23:28.000Z`) in GitLab 19.0.\nConnect GitLab to your external applications and automate your workflow with webhooks.\nWhen specific events occur in GitLab, webhooks send HTTP POST requests with detailed\ninformation to your configured endpoints.\nBuild automated processes that react to code changes, deployments, comments,\nand other activities without manual intervention.\nThis page lists the events that are triggered for [project webhooks](https://docs.gitlab.com/user/project/integrations/webhooks/) and [group webhooks](https://docs.gitlab.com/user/project/integrations/webhooks/#group-webhooks).\nFor a list of events triggered for system webhooks, see [system webhooks](https://docs.gitlab.com/administration/system_hooks/).\n## Events triggered for both project and group webhooks [Permalink](https://docs.gitlab.com/u"
+        },
+        {
+          "ok": true,
+          "url": "https://docs.gitlab.com/api/issues/",
+          "title": "Issues API | GitLab Docs",
+          "status_code": 200,
+          "credits_used": 1,
+          "elapsed_s": 3.02,
+          "markdown_chars": 110236,
+          "sha256": "040be582f32c12f44144867546eb82f09d3e66decb459ae3aca429def8e13587",
+          "snippet": "/\nTry the [interactive REST API reference](https://api.gitlab.com/rest/), now in beta.\n* * *\n# Issues API\n- Tier: Free, Premium, Ultimate\n- Offering: GitLab.com, GitLab Self-Managed, GitLab Dedicated\nUse this API to manage [issues](https://docs.gitlab.com/user/project/issues/). You can:\n- Create, update, and delete issues.\n- Manage issue metadata, like assignees, labels, milestones, and time tracking.\n- Cross-reference issues and merge requests.\n- Track issue movement and promotion between projects and epics.\n- Control access and visibility with authorization checks.\nThe work items REST API is available as an [experiment](https://docs.gitlab.com/policy/development_stages_support/#experiment).\nUse it to manage issues, tasks, epics, and other work item types with one API.\nFor more information, see the [work items REST API](https://api.gitlab.com/rest/#tag/work-items).\nTo share feedback, use [issue 639137](https://gitlab.com/gitlab-org/gitlab/-/work_items/639137).\nIf a user is not a member of a private project, a `GET`\nrequest on that project results in a `404` status code.\nResponses in this API are [paginated](https://docs.gitlab.com/api/rest/#pagination) and return 20 results by def"
+        }
+      ]
+    }
+  }
+}

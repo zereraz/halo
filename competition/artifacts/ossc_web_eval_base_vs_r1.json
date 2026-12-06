@@ -1,0 +1,35 @@
+{
+  "effort": "low",
+  "eval_start": 6000,
+  "n": 60,
+  "base": {
+    "n": 60,
+    "joint_pass": 0.3667,
+    "valid_json": 1.0,
+    "schema_ok": 0.9833,
+    "field_acc": 0.8757,
+    "leak_rate": 0.0,
+    "no_final_rate": 0.0,
+    "by_ecosystem": {
+      "datadog": 0.5333,
+      "gitlab": 0.7333,
+      "linear": 0.0,
+      "pagerduty": 0.2
+    }
+  },
+  "r1": {
+    "n": 60,
+    "joint_pass": 0.5333,
+    "valid_json": 0.95,
+    "schema_ok": 0.9333,
+    "field_acc": 0.8828,
+    "leak_rate": 0.0,
+    "no_final_rate": 0.0333,
+    "by_ecosystem": {
+      "datadog": 0.8,
+      "gitlab": 0.6,
+      "linear": 0.2667,
+      "pagerduty": 0.4667
+    }
+  }
+}
