@@ -39,7 +39,25 @@ class Generator:
         self.tok.padding_side = "left"
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token
-        self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.bfloat16, device_map={"": 0})
+        adapter_cfg = Path(model) / "adapter_config.json"
+        if adapter_cfg.is_file():
+            from peft import PeftModel  # noqa: PLC0415
+
+            base_name = json.loads(adapter_cfg.read_text(encoding="utf-8"))["base_model_name_or_path"]
+            base_m = AutoModelForCausalLM.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
+            self.model = PeftModel.from_pretrained(base_m, model).merge_and_unload()
+        else:
+            try:
+                from huggingface_hub import hf_hub_download  # noqa: PLC0415
+
+                cfg_path = hf_hub_download(model, "adapter_config.json")
+                from peft import PeftModel  # noqa: PLC0415
+
+                base_name = json.loads(Path(cfg_path).read_text(encoding="utf-8"))["base_model_name_or_path"]
+                base_m = AutoModelForCausalLM.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
+                self.model = PeftModel.from_pretrained(base_m, model).merge_and_unload()
+            except Exception:
+                self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.bfloat16, device_map={"": 0})
         self.model.eval()
         self.max_new_tokens = max_new_tokens
 
