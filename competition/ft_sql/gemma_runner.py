@@ -18,9 +18,21 @@ class GemmaRunner:
         import torch  # noqa: PLC0415
         from transformers import AutoTokenizer, Gemma4ForConditionalGeneration  # noqa: PLC0415
 
-        self.tokenizer = AutoTokenizer.from_pretrained(model_path)
+        from pathlib import Path  # noqa: PLC0415
+        from huggingface_hub import file_exists  # noqa: PLC0415
+
+        is_adapter = (Path(model_path) / "adapter_config.json").exists() if Path(model_path).exists() else (
+            model_path != MODEL and file_exists(model_path, "adapter_config.json")
+        )
+        self.tokenizer = AutoTokenizer.from_pretrained(MODEL if is_adapter else model_path)
         self.tokenizer.padding_side = "left"
-        self.model = Gemma4ForConditionalGeneration.from_pretrained(model_path, torch_dtype=torch.bfloat16, device_map={"": 0})
+        if is_adapter:
+            from peft import PeftModel  # noqa: PLC0415
+
+            base = Gemma4ForConditionalGeneration.from_pretrained(MODEL, torch_dtype=torch.bfloat16, device_map={"": 0})
+            self.model = PeftModel.from_pretrained(base, model_path).merge_and_unload()
+        else:
+            self.model = Gemma4ForConditionalGeneration.from_pretrained(model_path, torch_dtype=torch.bfloat16, device_map={"": 0})
         self.model.eval()
         self.max_new_tokens, self.temperature = max_new_tokens, temperature
         self.last_tokens = 0
