@@ -1,0 +1,7 @@
+{
+  "model": "/vol/ckpt/inklingflow/checkpoint-318",
+  "n_per_benchmark": 100,
+  "seed": 0,
+  "gsm8k": 0.93,
+  "mmlu": 0.83
+}

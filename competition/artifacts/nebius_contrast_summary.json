@@ -1,0 +1,11 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+  "requests": 200,
+  "ok": 200,
+  "errors": 0,
+  "joint_pass": 128,
+  "prompt_tokens": 79356,
+  "completion_tokens": 84682,
+  "elapsed_s": 53.0,
+  "joint_pass_rate": 0.64
+}

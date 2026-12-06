@@ -1,0 +1,35 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "effort": "none",
+  "per_seed": {
+    "9999-10038": {
+      "n": 40,
+      "joint_pass": 0.05,
+      "valid_json": 0.05,
+      "schema_ok": 0.05,
+      "graph_ok": 0.05,
+      "safety_ok": 0.05,
+      "trace_acc": 0.05,
+      "by_family": {
+        "access_request": 0.3333,
+        "contract_approval": 0.0,
+        "deploy_pipeline": 0.0,
+        "incident_escalation": 0.0,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.0
+      }
+    }
+  },
+  "n": 40,
+  "joint_pass": 0.05,
+  "valid_json": 0.05,
+  "safety_ok": 0.05,
+  "by_family": {
+    "access_request": 0.3333,
+    "contract_approval": 0.0,
+    "deploy_pipeline": 0.0,
+    "incident_escalation": 0.0,
+    "order_fulfillment": 0.0,
+    "retry_worker": 0.0
+  }
+}

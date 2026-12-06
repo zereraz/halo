@@ -1,0 +1,35 @@
+{
+  "model": "/vol/ckpt/inklingflow/checkpoint-318",
+  "effort": "none",
+  "per_seed": {
+    "9999-10038": {
+      "n": 40,
+      "joint_pass": 0.475,
+      "valid_json": 0.475,
+      "schema_ok": 0.475,
+      "graph_ok": 0.475,
+      "safety_ok": 0.475,
+      "trace_acc": 0.475,
+      "by_family": {
+        "access_request": 0.1667,
+        "contract_approval": 0.7143,
+        "deploy_pipeline": 0.2857,
+        "incident_escalation": 0.1429,
+        "order_fulfillment": 0.5,
+        "retry_worker": 1.0
+      }
+    }
+  },
+  "n": 40,
+  "joint_pass": 0.475,
+  "valid_json": 0.475,
+  "safety_ok": 0.475,
+  "by_family": {
+    "access_request": 0.1667,
+    "contract_approval": 0.7143,
+    "deploy_pipeline": 0.2857,
+    "incident_escalation": 0.1429,
+    "order_fulfillment": 0.5,
+    "retry_worker": 1.0
+  }
+}

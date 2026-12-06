@@ -1,0 +1,69 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini",
+  "effort": "none",
+  "per_seed": {
+    "2000-2039": {
+      "n": 40,
+      "joint_pass": 0.05,
+      "valid_json": 0.05,
+      "schema_ok": 0.05,
+      "graph_ok": 0.05,
+      "safety_ok": 0.05,
+      "trace_acc": 0.05,
+      "by_family": {
+        "access_request": 0.2857,
+        "contract_approval": 0.0,
+        "deploy_pipeline": 0.0,
+        "incident_escalation": 0.0,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.0
+      }
+    },
+    "2040-2079": {
+      "n": 40,
+      "joint_pass": 0.075,
+      "valid_json": 0.075,
+      "schema_ok": 0.075,
+      "graph_ok": 0.075,
+      "safety_ok": 0.075,
+      "trace_acc": 0.075,
+      "by_family": {
+        "access_request": 0.2857,
+        "contract_approval": 0.0,
+        "deploy_pipeline": 0.0,
+        "incident_escalation": 0.1667,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.0
+      }
+    },
+    "2080-2119": {
+      "n": 40,
+      "joint_pass": 0.05,
+      "valid_json": 0.05,
+      "schema_ok": 0.05,
+      "graph_ok": 0.05,
+      "safety_ok": 0.05,
+      "trace_acc": 0.05,
+      "by_family": {
+        "access_request": 0.3333,
+        "contract_approval": 0.0,
+        "deploy_pipeline": 0.0,
+        "incident_escalation": 0.0,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.0
+      }
+    }
+  },
+  "n": 120,
+  "joint_pass": 0.0583,
+  "valid_json": 0.0583,
+  "safety_ok": 0.0583,
+  "by_family": {
+    "access_request": 0.3,
+    "contract_approval": 0.0,
+    "deploy_pipeline": 0.0,
+    "incident_escalation": 0.05,
+    "order_fulfillment": 0.0,
+    "retry_worker": 0.0
+  }
+}
