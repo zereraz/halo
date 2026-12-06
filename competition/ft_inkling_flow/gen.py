@@ -31,7 +31,7 @@ def extract_inkling_reply(raw: str) -> str:
 class Generator:
     def __init__(self, model: str, max_new_tokens: int = 512):
         import torch
-        from transformers import AutoModelForCausalLM, AutoTokenizer
+        from transformers import AutoModelForImageTextToText as AutoModel, AutoTokenizer
 
         self.tok = AutoTokenizer.from_pretrained(model)
         self.tok.padding_side = "left"
@@ -48,7 +48,7 @@ class Generator:
             from peft import PeftModel  # noqa: PLC0415
 
             base_name = json.loads(adapter_cfg.read_text(encoding="utf-8"))["base_model_name_or_path"]
-            base_m = AutoModelForCausalLM.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
+            base_m = AutoModel.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
             self.model = PeftModel.from_pretrained(base_m, model).merge_and_unload()
         else:
             try:
@@ -58,10 +58,10 @@ class Generator:
                 from peft import PeftModel  # noqa: PLC0415
 
                 base_name = json.loads(Path(cfg_path).read_text(encoding="utf-8"))["base_model_name_or_path"]
-                base_m = AutoModelForCausalLM.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
+                base_m = AutoModel.from_pretrained(base_name, torch_dtype=torch.bfloat16, device_map={"": 0})
                 self.model = PeftModel.from_pretrained(base_m, model).merge_and_unload()
             except Exception:
-                self.model = AutoModelForCausalLM.from_pretrained(model, torch_dtype=torch.bfloat16, device_map={"": 0})
+                self.model = AutoModel.from_pretrained(model, torch_dtype=torch.bfloat16, device_map={"": 0})
         self.model.eval()
         self.max_new_tokens = max_new_tokens
 
