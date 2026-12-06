@@ -1,0 +1,61 @@
+{
+  "provider": "firecrawl-v2",
+  "endpoint": "https://api.firecrawl.dev/v2/scrape",
+  "pages": [
+    {
+      "tool": "awk",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/awk.html",
+      "title": "awk",
+      "status_code": 200,
+      "markdown_chars": 113895,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<< Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/at.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next\\<br>>>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/basename.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> awk - pattern scanning and processing language\n\n#### SYNOPSIS\n\n> `awk [-F sepstring] [-v assignment]... program\n> [argument...]\n>\n> awk [-F sepstring] -f progfile [-f\\\n> progfile]... [-v assignment]...\n>\n>  \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 [argument...]\n>\n> `\n\n#### DESCRIPTION\n\n> The _awk_ utility shall execute programs written in the _awk_ programming language, which is specialized for textual\n> data manipulation. An _awk_ program is a sequence of patterns and corresponding actions. When input is read that matches a\n> pattern, the action associated with that pattern is carried out.\n>\n> Input shall be interpreted as a sequence of r"
+    },
+    {
+      "tool": "sort",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sort.html",
+      "title": "sort",
+      "status_code": 200,
+      "markdown_chars": 24461,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<<\\<br>Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sleep.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next >>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/split.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> sort - sort, merge, or sequence check text files\n\n#### SYNOPSIS\n\n> `sort [-m] [-o output] [-bdfinru] [-t\\\n> char] [-k keydef]... [file...]\n>\n> sort [-c|-C] [-bdfinru] [-t char] [-k keydef]\n> [file]\n>\n> `\n\n#### DESCRIPTION\n\n> The _sort_ utility shall perform one of the following functions:\n>\n> 1. Sort lines of all the named files together and write the result to the specified output.\n>\n> 2. Merge lines of all the named (presorted) files together and write the result to the specified output.\n>\n> 3. Check that a single input file is correctly presorted.\n>\n>\n> Comparisons shall be based on one or more sort key"
+    },
+    {
+      "tool": "grep",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/grep.html",
+      "title": "grep",
+      "status_code": 200,
+      "markdown_chars": 15427,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<<\\<br>Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/getopts.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next >>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/hash.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> grep - search a file for a pattern\n\n#### SYNOPSIS\n\n> `grep [-E|-F] [-c|-l|-q] [-insvx] -e pattern_list\n>\n>  \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 [-e pattern_list]...\n> [-f pattern_file]... [file...]\n>\n> grep [-E|-F] [-c|-l|-q] [-insvx] [-e\\\n> pattern_list]...\n>\n>  \u00a0\u00a0\u00a0\u00a0\u00a0\u00a0 -f pattern_file [-f\\\n> pattern_file]... [file...]\n>\n> grep [-E|-F] [-c|-l|-q] [-insvx] pattern_list\n> [file...]\n>\n> `\n\n#### DESCRIPTION\n\n> The _grep_ utility shall search the input files, selecting lines matching one or more patterns; the types of patterns are\n> controlled by the options specified. The patterns are specified by the **-e** option, **-f** option, or the"
+    },
+    {
+      "tool": "sed",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sed.html",
+      "title": "sed",
+      "status_code": 200,
+      "markdown_chars": 32895,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<< Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sccs.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next >>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sh.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> sed - stream editor\n\n#### SYNOPSIS\n\n> `sed [-n] script [file...]\n>\n> sed [-n] -e script [-e script]...\n> [-f script_file]... [file...]\n>\n> sed [-n] [-e script]... -f script_file\n> [-f script_file]... [file...]\n>\n> `\n\n#### DESCRIPTION\n\n> The _sed_ utility is a stream editor that shall read one or more text files, make editing changes according to a script of\n> editing commands, and write the results to standard output. The script shall be obtained from either the _script_ operand\n> string or a combination of the option-arguments from the **-e** _script_ and **-f** _script\\_file_ options.\n\n#### OPTIONS\n\n> The _sed_ "
+    },
+    {
+      "tool": "cut",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/cut.html",
+      "title": "cut",
+      "status_code": 200,
+      "markdown_chars": 13500,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<<\\<br>Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/ctags.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next >>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/cxref.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> cut - cut out selected fields of each line of a file\n\n#### SYNOPSIS\n\n> `cut -b list [-n] [file...]\n>\n> cut -c list [file...]\n>\n> cut -f list [-d delim] [-s] [file...]\n>\n> `\n\n#### DESCRIPTION\n\n> The _cut_ utility shall cut out bytes ( **-b** option), characters ( **-c** option), or character-delimited fields (\n> **-f** option) from each line in one or more files, concatenate them, and write them to standard output.\n\n#### OPTIONS\n\n> The _cut_ utility shall conform to XBD [_Utility Syntax Guidelines_](https://pubs.opengroup.org/onlinepubs/9699919799/basedefs/V1_chap12.html#tag_12_02)\n> .\n>\n> The application s"
+    },
+    {
+      "tool": "uniq",
+      "url": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uniq.html",
+      "title": "uniq",
+      "status_code": 200,
+      "markdown_chars": 11641,
+      "credits_used": 1,
+      "excerpt": "|     |     |     |\n| --- | --- | --- |\n| [<<<\\<br>Previous](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/unget.html) | [Home](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/contents.html) | [Next >>>](https://pubs.opengroup.org/onlinepubs/9699919799/utilities/unlink.html) |\n\n* * *\n\nThe Open Group Base Specifications Issue 7, 2018 edition\n\nIEEE Std 1003.1-2017 (Revision of IEEE Std 1003.1-2008)\n\nCopyright \u00a9 2001-2018 IEEE and The Open GroupA newer edition of this document exists [here](http://pubs.opengroup.org/onlinepubs/9799919799/)\n\n* * *\n\n#### NAME\n\n> uniq - report or filter out repeated lines in a file\n\n#### SYNOPSIS\n\n> `uniq [-c|-d|-u] [-f fields] [-s char]\n> [input_file [output_file]]`\n\n#### DESCRIPTION\n\n> The _uniq_ utility shall read an input file comparing adjacent lines, and write one copy of each input line on the output.\n> The second and succeeding copies of repeated adjacent input lines shall not be written. The trailing <newline> of each line\n> in the input shall be ignored when doing comparisons.\n>\n> Repeated lines in the input shall not be detected if they are not adjacent.\n\n#### OPTIONS\n\n> The _uniq_ utility shall conform to XBD [_Utility"
+    }
+  ],
+  "credits_used": 6
+}

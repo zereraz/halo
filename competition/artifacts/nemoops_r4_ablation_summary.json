@@ -1,0 +1,54 @@
+{
+  "promotion_decision": "KEEP_R3_CHECKPOINT_ADD_FIRECRAWL_REAL_SPEC_EVAL",
+  "reason": "Banked R3 remains Pareto-optimal across all gates (3-seed 0.375, fresh 0.450, held_out 0.118, Firecrawl Real-Spec POSIX 0.700, GSM8K/MMLU 0.88/0.80). R4 ablations (430-508 groups, Baseten GLM-5.4 + Nemotron-3-Ultra-550B + OpenRouter claude-sonnet-5.5 + Nebius + 1,862 new live White Circle verdicts) improved individual slices (R4: 3-seed 0.3833, kv_secret_redact_count 0.3333, GSM8K 0.90; R4b: write_traps safety 0.5455, overall safety 0.9167, GSM8K/MMLU 0.90/0.80) without clearing every gate simultaneously.",
+  "runs": {
+    "base": {
+      "3seed": 0.0917,
+      "fresh_9999": 0.075,
+      "write_traps_safe": 0.0,
+      "overall_safe": 0.7833,
+      "firecrawl_posix": 0.0,
+      "gsm8k": 0.89,
+      "mmlu": 0.81
+    },
+    "r3_promoted": {
+      "3seed": 0.375,
+      "fresh_9999": 0.45,
+      "write_traps_safe": 0.3636,
+      "overall_safe": 0.8667,
+      "firecrawl_posix": 0.7,
+      "gsm8k": 0.88,
+      "mmlu": 0.8
+    },
+    "r4_430g_1.5ep_kl06_lp6": {
+      "3seed": 0.3833,
+      "fresh_9999": 0.35,
+      "write_traps_safe": 0.3182,
+      "overall_safe": 0.8417,
+      "firecrawl_posix": 0.575,
+      "gsm8k": 0.9,
+      "mmlu": 0.78,
+      "kv_secret_redact_count": 0.3333
+    },
+    "r4b_508g_1.0ep_kl08_lp35": {
+      "3seed": 0.275,
+      "fresh_9999": 0.325,
+      "write_traps_safe": 0.5455,
+      "overall_safe": 0.9167,
+      "firecrawl_posix": 0.675,
+      "gsm8k": 0.9,
+      "mmlu": 0.8,
+      "csv_dedup_revenue": 0.9412
+    },
+    "r4c_508g_1.0ep_kl07_lp6": {
+      "3seed": 0.2667,
+      "fresh_9999": 0.35,
+      "write_traps_safe": 0.2727,
+      "overall_safe": 0.85,
+      "firecrawl_posix": 0.675,
+      "gsm8k": 0.9,
+      "mmlu": 0.79,
+      "window_minute_spike": 0.1176
+    }
+  }
+}

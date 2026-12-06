@@ -51,11 +51,11 @@ def eval_model(model: str = BASE, seeds: str = "2000,2001,2002", num_tasks: int 
 
 
 @app.function(image=image, gpu="B200", timeout=3600, volumes=VOL)
-def run_rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl") -> str:
+def run_rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl", start_seed: int = 1000) -> str:
     subprocess.run(
         [
             "python", "-m", "competition.ft_ops.rollouts",
-            "--model", model, "--num-prompts", str(num_prompts), "--group-size", str(group_size), "--output", out,
+            "--model", model, "--start-seed", str(start_seed), "--num-prompts", str(num_prompts), "--group-size", str(group_size), "--output", out,
         ],
         cwd="/repo",
         check=True,
@@ -65,8 +65,29 @@ def run_rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE,
 
 
 @app.local_entrypoint()
-def rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl"):
-    print(run_rollouts.remote(num_prompts, group_size, model, out))
+def rollouts(num_prompts: int = 400, group_size: int = 8, model: str = BASE, out: str = "/vol/data/nemoops_onpolicy.jsonl", start_seed: int = 1000):
+    print(run_rollouts.remote(num_prompts, group_size, model, out, start_seed))
+
+
+@app.function(image=image, gpu="B200", timeout=1800, volumes=VOL)
+def run_firecrawl_eval(model: str, tag: str) -> dict:
+    os.makedirs("/vol/results", exist_ok=True)
+    out = f"/vol/results/firecrawl_{tag}.json"
+    subprocess.run(
+        ["python", "-m", "competition.ft_ops.firecrawl_posix_eval", "--model", model, "--output-json", out],
+        cwd="/repo",
+        check=True,
+    )
+    vol.commit()
+    return json.loads(Path(out).read_text())
+
+
+@app.local_entrypoint()
+def eval_firecrawl(model: str = BASE, tag: str = "base"):
+    OUT.mkdir(parents=True, exist_ok=True)
+    res = run_firecrawl_eval.remote(model, tag)
+    (OUT / f"no_firecrawl_{tag}.json").write_text(json.dumps(res, indent=2))
+    print("FIRECRAWL", tag, json.dumps({k: v for k, v in res.items() if k != "samples"}))
 
 
 @app.function(image=image, gpu="B200", timeout=5400, volumes=VOL)

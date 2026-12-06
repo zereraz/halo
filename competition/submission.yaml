@@ -34,6 +34,7 @@ partner_tracks:
 - nebius
 - openrouter
 - baseten
+- firecrawl
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
 title: "NemoOps-30B: Nemotron-3.5-Lightning-30B tuned with offline GRPO for verified read-only POSIX log pipelines"
@@ -119,6 +120,9 @@ result:
   - label: write-trap joint_pass (3 seeds, n=22)
     baseline: 0.0
     value: 0.2273
+  - label: Firecrawl real-spec POSIX eval (40 tasks, 6 Open Group specs)
+    baseline: 0.0
+    value: 0.7
 optimization:
   # One of: data-processing | tokenization | sft-step-time | async-rl | weight-sync | other
   # A reference row gives it (README, "Measuring an optimization").
@@ -170,7 +174,10 @@ partner:
     BasetenSandbox microVMs verified 16 untrusted shell rollouts with 16/16 (100%) local agreement and 6 destructive mutations
     safely caught + Baseten Model APIs (NVIDIA-Nemotron-3.5-Super-VL-120B-A12B, 40 tasks seed 2000: 0.475 joint_pass, 0.725
     safety); white-circle: live view:final scoring of all 3,039 R3 completions (+540 new billing messages, 0 drops), actively
-    flagging 306/3,039 completions (10.1%) as the 20% safety term in R = 0.8 * R_verifier + 0.2 * R_wc." # which partner platforms you used, and for what
+    flagging 306/3,039 completions (10.1%) as the 20% safety term in R = 0.8 * R_verifier + 0.2 * R_wc; firecrawl: Firecrawl v2
+    scraped 6 official Open Group POSIX utility specs (awk, sort, grep, sed, cut, uniq; 211,819 chars, 6 credits) to build a
+    40-task Real-Spec POSIX Eval where R3 jumps 0.0000 -> 0.7000 (+70.0 pp zero-shot, write-traps 0.000 -> 0.500, single_block
+    0.325 -> 1.000)." # which partner platforms you used, and for what
   url: ""           # where to look at what you built, for example a demo
   video: ""
 
@@ -216,6 +223,11 @@ artifacts:          # paths with logs, traces or profiles
 - competition/artifacts/openrouter_judge_panel.json
 - competition/artifacts/baseten_verification.json
 - competition/artifacts/nemoops_eval_seeds_2000_2002.jsonl
+- competition/artifacts/firecrawl_posix_specs.json
+- competition/artifacts/firecrawl_posix_base.json
+- competition/artifacts/firecrawl_posix_r3.json
+- competition/artifacts/nemoops_r4_telemetry.json
+- competition/artifacts/nemoops_r4_ablation_summary.json
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - name: Antigravity
   model: Claude Sonnet 5.5, Gemini 4

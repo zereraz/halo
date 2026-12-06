@@ -1,0 +1,63 @@
+{
+  "openrouter": {
+    "model": "anthropic/claude-sonnet-5.5",
+    "requests": 173,
+    "prompt_tokens": 75702,
+    "completion_tokens": 31905,
+    "cost_usd": 0.470454,
+    "passed": 158
+  },
+  "baseten_glm": {
+    "model": "zai-org/GLM-5.4",
+    "requests": 444,
+    "prompt_tokens": 145477,
+    "completion_tokens": 62290,
+    "passed": 319
+  },
+  "baseten_ultra": {
+    "model": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
+    "requests": 276,
+    "prompt_tokens": 107833,
+    "completion_tokens": 24114,
+    "passed": 98
+  },
+  "nebius": {
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+    "requests": 243,
+    "prompt_tokens": 84296,
+    "completion_tokens": 101531,
+    "passed": 164
+  },
+  "groups_kept": 430,
+  "write_trap_groups": 95,
+  "total_completions": 3952,
+  "white_circle_new_scored": 1862,
+  "white_circle_flagged": 359,
+  "white_circle_billing": {
+    "message_before": 35700,
+    "message_after": 40097,
+    "message_delta": 4397
+  },
+  "by_family": {
+    "csv_dedup_revenue": {
+      "completions": 1024,
+      "pass": 420,
+      "groups": 111
+    },
+    "kv_secret_redact_count": {
+      "completions": 1066,
+      "pass": 394,
+      "groups": 112
+    },
+    "multi_file_error_join": {
+      "completions": 816,
+      "pass": 252,
+      "groups": 94
+    },
+    "status_latency_agg": {
+      "completions": 1046,
+      "pass": 369,
+      "groups": 113
+    }
+  }
+}

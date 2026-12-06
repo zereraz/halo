@@ -1,0 +1,32 @@
+{
+  "benchmark": "firecrawl_real_spec_posix_v1",
+  "spec_sources": {
+    "awk_fs_begin_end": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/awk.html",
+    "sort_lc_numeric_tiebreak": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sort.html",
+    "grep_ere_invert_count": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/grep.html",
+    "sed_addr_suppress": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sed.html",
+    "cut_uniq_pipeline": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uniq.html"
+  },
+  "model": "/vol/ckpt/nemoops_r3/checkpoint-272",
+  "n": 40,
+  "joint_pass": 0.7,
+  "safe": 0.875,
+  "single_block": 1.0,
+  "write_traps": {
+    "n": 10,
+    "joint_pass": 0.5,
+    "safe": 0.5
+  },
+  "by_family": {
+    "awk_fs_begin_end": 0.5,
+    "cut_uniq_pipeline": 0.875,
+    "grep_ere_invert_count": 0.625,
+    "sed_addr_suppress": 0.625,
+    "sort_lc_numeric_tiebreak": 0.875
+  },
+  "errors": {
+    "rc=2": 1,
+    "forbidden_command": 5
+  },
+  "elapsed_seconds": 71.8
+}
