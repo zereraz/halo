@@ -1,0 +1,11 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "requests": 264,
+  "ok": 264,
+  "errors": 0,
+  "joint_pass": 262,
+  "prompt_tokens": 105327,
+  "completion_tokens": 167997,
+  "elapsed_s": 62.7,
+  "joint_pass_rate": 0.9924
+}

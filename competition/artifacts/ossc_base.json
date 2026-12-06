@@ -1,0 +1,69 @@
+{
+ "model": "unsloth/gpt-oss-20b-BF16",
+ "effort": "low",
+ "per_seed": {
+  "2000-2039": {
+   "n": 40,
+   "joint_pass": 0.7,
+   "valid_json": 0.925,
+   "schema_ok": 0.925,
+   "field_acc": 0.8844,
+   "leak_rate": 0.0,
+   "no_final_rate": 0.0,
+   "by_family": {
+    "incident": 0.7143,
+    "invoice": 0.1667,
+    "refund": 1.0,
+    "shipment": 1.0,
+    "signup": 0.2857,
+    "ticket": 1.0
+   }
+  },
+  "2040-2079": {
+   "n": 40,
+   "joint_pass": 0.7,
+   "valid_json": 0.925,
+   "schema_ok": 0.925,
+   "field_acc": 0.8708,
+   "leak_rate": 0.0,
+   "no_final_rate": 0.0,
+   "by_family": {
+    "incident": 1.0,
+    "invoice": 0.0,
+    "refund": 0.8333,
+    "shipment": 0.8571,
+    "signup": 0.5714,
+    "ticket": 1.0
+   }
+  },
+  "2080-2119": {
+   "n": 40,
+   "joint_pass": 0.675,
+   "valid_json": 0.9,
+   "schema_ok": 0.9,
+   "field_acc": 0.8539,
+   "leak_rate": 0.0,
+   "no_final_rate": 0.0,
+   "by_family": {
+    "incident": 0.8571,
+    "invoice": 0.1429,
+    "refund": 0.8571,
+    "shipment": 0.8571,
+    "signup": 0.5,
+    "ticket": 0.8333
+   }
+  }
+ },
+ "n": 120,
+ "joint_pass": 0.6917,
+ "leak_rate": 0.0,
+ "valid_json": 0.9167,
+ "by_family": {
+  "incident": 0.85,
+  "invoice": 0.1,
+  "refund": 0.9,
+  "shipment": 0.9,
+  "signup": 0.45,
+  "ticket": 0.95
+ }
+}

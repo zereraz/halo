@@ -1,0 +1,35 @@
+{
+ "model": "unsloth/gpt-oss-20b-BF16",
+ "effort": "low",
+ "per_seed": {
+  "9999-10038": {
+   "n": 40,
+   "joint_pass": 0.725,
+   "valid_json": 0.925,
+   "schema_ok": 0.925,
+   "field_acc": 0.8708,
+   "leak_rate": 0.0,
+   "no_final_rate": 0.0,
+   "by_family": {
+    "incident": 1.0,
+    "invoice": 0.1429,
+    "refund": 1.0,
+    "shipment": 1.0,
+    "signup": 0.2857,
+    "ticket": 1.0
+   }
+  }
+ },
+ "n": 40,
+ "joint_pass": 0.725,
+ "leak_rate": 0.0,
+ "valid_json": 0.925,
+ "by_family": {
+  "incident": 1.0,
+  "invoice": 0.1429,
+  "refund": 1.0,
+  "shipment": 1.0,
+  "signup": 0.2857,
+  "ticket": 1.0
+ }
+}

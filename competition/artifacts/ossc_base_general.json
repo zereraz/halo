@@ -1,0 +1,7 @@
+{
+  "model": "unsloth/gpt-oss-20b-BF16",
+  "n_per_benchmark": 100,
+  "seed": 0,
+  "gsm8k": 0.9,
+  "mmlu": 0.77
+}
