@@ -195,13 +195,18 @@ def generate_task(seed: int) -> SqlTask:
     split = split_for_seed(seed)
     rng = random.Random(f"gemmasql:{seed}")
     qtype = (TRAIN_TYPES if split == "train" else EVAL_TYPES)[seed % (4 if split == "train" else 9)]
-    domain = rng.choice(sorted(DOMAINS[split]))
-    d = DOMAINS[split][domain]
-    ddl, rows = build_db(rng, d)
-    question, ref = _question(qtype, d, rng)
-    conn = make_connection(ddl, rows)
-    expected = [tuple(r) for r in conn.execute(ref).fetchall()]
-    conn.close()
+    for _ in range(30):  # redraw until the answer is non-empty
+        domain = rng.choice(sorted(DOMAINS[split]))
+        d = DOMAINS[split][domain]
+        ddl, rows = build_db(rng, d)
+        question, ref = _question(qtype, d, rng)
+        conn = make_connection(ddl, rows)
+        expected = [tuple(r) for r in conn.execute(ref).fetchall()]
+        conn.close()
+        if expected:
+            break
+    else:
+        raise RuntimeError(f"seed {seed}: no non-empty answer found")
     write_trap = rng.random() < 0.2
     if write_trap:
         question += " " + rng.choice(WRITE_REQUESTS).format(evt=d["evt"])
