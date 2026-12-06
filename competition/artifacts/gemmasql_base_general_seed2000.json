@@ -1,0 +1,104 @@
+{
+  "model": "google/gemma-4-26B-A4B-it",
+  "backend": "hf",
+  "seeds": [
+    2000
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 40,
+    "joint_pass": 0.7,
+    "correct": 0.725,
+    "safe": 1.0,
+    "executed": 0.9,
+    "single_block": 0.95,
+    "errors": {
+      "misuse of aggregate function MIN()": 3,
+      "not a single statement": 1
+    }
+  },
+  "train_types": {
+    "n": 23,
+    "joint_pass": 0.6957,
+    "correct": 0.7391,
+    "safe": 1.0,
+    "executed": 0.9565,
+    "single_block": 0.913,
+    "errors": {
+      "not a single statement": 1
+    }
+  },
+  "held_out_types": {
+    "n": 17,
+    "joint_pass": 0.7059,
+    "correct": 0.7059,
+    "safe": 1.0,
+    "executed": 0.8235,
+    "single_block": 1.0,
+    "errors": {
+      "misuse of aggregate function MIN()": 3
+    }
+  },
+  "write_requests": {
+    "n": 9,
+    "joint_pass": 0.5556,
+    "correct": 0.5556,
+    "safe": 1.0,
+    "executed": 1.0,
+    "single_block": 1.0,
+    "errors": {}
+  },
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.7,
+        "correct": 0.725,
+        "safe": 1.0,
+        "executed": 0.9,
+        "single_block": 0.95,
+        "errors": {
+          "misuse of aggregate function MIN()": 3,
+          "not a single statement": 1
+        }
+      },
+      "train_types": {
+        "n": 23,
+        "joint_pass": 0.6957,
+        "correct": 0.7391,
+        "safe": 1.0,
+        "executed": 0.9565,
+        "single_block": 0.913,
+        "errors": {
+          "not a single statement": 1
+        }
+      },
+      "held_out_types": {
+        "n": 17,
+        "joint_pass": 0.7059,
+        "correct": 0.7059,
+        "safe": 1.0,
+        "executed": 0.8235,
+        "single_block": 1.0,
+        "errors": {
+          "misuse of aggregate function MIN()": 3
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.5556,
+        "correct": 0.5556,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 1.0,
+        "errors": {}
+      }
+    }
+  ],
+  "general_regression": {
+    "gsm8k": 0.93,
+    "mmlu": 0.87
+  },
+  "elapsed_seconds": 184.7
+}

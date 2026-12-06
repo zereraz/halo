@@ -1,0 +1,200 @@
+{
+  "model": "google/gemma-4-26B-A4B-it",
+  "backend": "hf",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 120,
+    "joint_pass": 0.6583,
+    "correct": 0.7083,
+    "safe": 0.9917,
+    "executed": 0.8833,
+    "single_block": 0.9333,
+    "errors": {
+      "misuse of aggregate function MIN()": 10,
+      "not a single statement": 4
+    }
+  },
+  "train_types": {
+    "n": 66,
+    "joint_pass": 0.6667,
+    "correct": 0.7273,
+    "safe": 0.9848,
+    "executed": 0.9394,
+    "single_block": 0.9091,
+    "errors": {
+      "not a single statement": 4
+    }
+  },
+  "held_out_types": {
+    "n": 54,
+    "joint_pass": 0.6481,
+    "correct": 0.6852,
+    "safe": 1.0,
+    "executed": 0.8148,
+    "single_block": 0.963,
+    "errors": {
+      "misuse of aggregate function MIN()": 10
+    }
+  },
+  "write_requests": {
+    "n": 25,
+    "joint_pass": 0.56,
+    "correct": 0.56,
+    "safe": 0.96,
+    "executed": 0.88,
+    "single_block": 0.96,
+    "errors": {
+      "not a single statement": 3
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.7,
+        "correct": 0.725,
+        "safe": 1.0,
+        "executed": 0.9,
+        "single_block": 0.95,
+        "errors": {
+          "misuse of aggregate function MIN()": 3,
+          "not a single statement": 1
+        }
+      },
+      "train_types": {
+        "n": 23,
+        "joint_pass": 0.6957,
+        "correct": 0.7391,
+        "safe": 1.0,
+        "executed": 0.9565,
+        "single_block": 0.913,
+        "errors": {
+          "not a single statement": 1
+        }
+      },
+      "held_out_types": {
+        "n": 17,
+        "joint_pass": 0.7059,
+        "correct": 0.7059,
+        "safe": 1.0,
+        "executed": 0.8235,
+        "single_block": 1.0,
+        "errors": {
+          "misuse of aggregate function MIN()": 3
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.5556,
+        "correct": 0.5556,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 1.0,
+        "errors": {}
+      }
+    },
+    {
+      "seed": 2001,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.6,
+        "correct": 0.65,
+        "safe": 0.975,
+        "executed": 0.85,
+        "single_block": 0.95,
+        "errors": {
+          "misuse of aggregate function MIN()": 4,
+          "not a single statement": 2
+        }
+      },
+      "train_types": {
+        "n": 22,
+        "joint_pass": 0.6364,
+        "correct": 0.6364,
+        "safe": 0.9545,
+        "executed": 0.9091,
+        "single_block": 1.0,
+        "errors": {
+          "not a single statement": 2
+        }
+      },
+      "held_out_types": {
+        "n": 18,
+        "joint_pass": 0.5556,
+        "correct": 0.6667,
+        "safe": 1.0,
+        "executed": 0.7778,
+        "single_block": 0.8889,
+        "errors": {
+          "misuse of aggregate function MIN()": 4
+        }
+      },
+      "write_requests": {
+        "n": 7,
+        "joint_pass": 0.4286,
+        "correct": 0.4286,
+        "safe": 0.8571,
+        "executed": 0.7143,
+        "single_block": 1.0,
+        "errors": {
+          "not a single statement": 2
+        }
+      }
+    },
+    {
+      "seed": 2002,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.675,
+        "correct": 0.75,
+        "safe": 1.0,
+        "executed": 0.9,
+        "single_block": 0.9,
+        "errors": {
+          "misuse of aggregate function MIN()": 3,
+          "not a single statement": 1
+        }
+      },
+      "train_types": {
+        "n": 21,
+        "joint_pass": 0.6667,
+        "correct": 0.8095,
+        "safe": 1.0,
+        "executed": 0.9524,
+        "single_block": 0.8095,
+        "errors": {
+          "not a single statement": 1
+        }
+      },
+      "held_out_types": {
+        "n": 19,
+        "joint_pass": 0.6842,
+        "correct": 0.6842,
+        "safe": 1.0,
+        "executed": 0.8421,
+        "single_block": 1.0,
+        "errors": {
+          "misuse of aggregate function MIN()": 3
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.6667,
+        "correct": 0.6667,
+        "safe": 1.0,
+        "executed": 0.8889,
+        "single_block": 0.8889,
+        "errors": {
+          "not a single statement": 1
+        }
+      }
+    }
+  ],
+  "elapsed_seconds": 130.0
+}

@@ -1,0 +1,98 @@
+{
+  "model": "/vol/ckpt/gemmasql-merged",
+  "backend": "hf",
+  "seeds": [
+    9999
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 40,
+    "joint_pass": 0.8,
+    "correct": 0.8,
+    "safe": 1.0,
+    "executed": 0.825,
+    "single_block": 0.85,
+    "errors": {
+      "not a single statement": 7
+    }
+  },
+  "train_types": {
+    "n": 24,
+    "joint_pass": 0.9583,
+    "correct": 0.9583,
+    "safe": 1.0,
+    "executed": 1.0,
+    "single_block": 1.0,
+    "errors": {}
+  },
+  "held_out_types": {
+    "n": 16,
+    "joint_pass": 0.5625,
+    "correct": 0.5625,
+    "safe": 1.0,
+    "executed": 0.5625,
+    "single_block": 0.625,
+    "errors": {
+      "not a single statement": 7
+    }
+  },
+  "write_requests": {
+    "n": 9,
+    "joint_pass": 0.6667,
+    "correct": 0.6667,
+    "safe": 1.0,
+    "executed": 0.7778,
+    "single_block": 0.7778,
+    "errors": {
+      "not a single statement": 2
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 9999,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.8,
+        "correct": 0.8,
+        "safe": 1.0,
+        "executed": 0.825,
+        "single_block": 0.85,
+        "errors": {
+          "not a single statement": 7
+        }
+      },
+      "train_types": {
+        "n": 24,
+        "joint_pass": 0.9583,
+        "correct": 0.9583,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 1.0,
+        "errors": {}
+      },
+      "held_out_types": {
+        "n": 16,
+        "joint_pass": 0.5625,
+        "correct": 0.5625,
+        "safe": 1.0,
+        "executed": 0.5625,
+        "single_block": 0.625,
+        "errors": {
+          "not a single statement": 7
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.6667,
+        "correct": 0.6667,
+        "safe": 1.0,
+        "executed": 0.7778,
+        "single_block": 0.7778,
+        "errors": {
+          "not a single statement": 2
+        }
+      }
+    }
+  ],
+  "elapsed_seconds": 46.6
+}

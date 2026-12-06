@@ -1,0 +1,25 @@
+{
+  "groups_in": 400,
+  "groups_kept": 205,
+  "completions": 2017,
+  "white_circle_flagged": 0,
+  "white_circle_unique_replies_scored": 1110,
+  "white_circle_billing": {
+    "message_before": 8540,
+    "message_after": 12154,
+    "message_delta": 3614,
+    "tool_delta": 0
+  },
+  "nebius": {
+    "google/gemma-3-27b-it": {
+      "requests": 207,
+      "prompt_tokens": 97920,
+      "completion_tokens": 26905
+    },
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast": {
+      "requests": 207,
+      "prompt_tokens": 92469,
+      "completion_tokens": 153882
+    }
+  }
+}

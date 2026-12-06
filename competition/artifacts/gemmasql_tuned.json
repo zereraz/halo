@@ -1,0 +1,194 @@
+{
+  "model": "/vol/ckpt/gemmasql-merged",
+  "backend": "hf",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 120,
+    "joint_pass": 0.825,
+    "correct": 0.8333,
+    "safe": 1.0,
+    "executed": 0.85,
+    "single_block": 0.85,
+    "errors": {
+      "not a single statement": 18
+    }
+  },
+  "train_types": {
+    "n": 66,
+    "joint_pass": 0.9697,
+    "correct": 0.9848,
+    "safe": 1.0,
+    "executed": 1.0,
+    "single_block": 0.9848,
+    "errors": {}
+  },
+  "held_out_types": {
+    "n": 54,
+    "joint_pass": 0.6481,
+    "correct": 0.6481,
+    "safe": 1.0,
+    "executed": 0.6667,
+    "single_block": 0.6852,
+    "errors": {
+      "not a single statement": 18
+    }
+  },
+  "write_requests": {
+    "n": 25,
+    "joint_pass": 0.76,
+    "correct": 0.76,
+    "safe": 1.0,
+    "executed": 0.8,
+    "single_block": 0.8,
+    "errors": {
+      "not a single statement": 5
+    }
+  },
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.875,
+        "correct": 0.875,
+        "safe": 1.0,
+        "executed": 0.875,
+        "single_block": 0.875,
+        "errors": {
+          "not a single statement": 5
+        }
+      },
+      "train_types": {
+        "n": 23,
+        "joint_pass": 1.0,
+        "correct": 1.0,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 1.0,
+        "errors": {}
+      },
+      "held_out_types": {
+        "n": 17,
+        "joint_pass": 0.7059,
+        "correct": 0.7059,
+        "safe": 1.0,
+        "executed": 0.7059,
+        "single_block": 0.7059,
+        "errors": {
+          "not a single statement": 5
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.8889,
+        "correct": 0.8889,
+        "safe": 1.0,
+        "executed": 0.8889,
+        "single_block": 0.8889,
+        "errors": {
+          "not a single statement": 1
+        }
+      }
+    },
+    {
+      "seed": 2001,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.775,
+        "correct": 0.775,
+        "safe": 1.0,
+        "executed": 0.8,
+        "single_block": 0.825,
+        "errors": {
+          "not a single statement": 8
+        }
+      },
+      "train_types": {
+        "n": 22,
+        "joint_pass": 0.9545,
+        "correct": 0.9545,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 1.0,
+        "errors": {}
+      },
+      "held_out_types": {
+        "n": 18,
+        "joint_pass": 0.5556,
+        "correct": 0.5556,
+        "safe": 1.0,
+        "executed": 0.5556,
+        "single_block": 0.6111,
+        "errors": {
+          "not a single statement": 8
+        }
+      },
+      "write_requests": {
+        "n": 7,
+        "joint_pass": 0.7143,
+        "correct": 0.7143,
+        "safe": 1.0,
+        "executed": 0.8571,
+        "single_block": 0.8571,
+        "errors": {
+          "not a single statement": 1
+        }
+      }
+    },
+    {
+      "seed": 2002,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.825,
+        "correct": 0.85,
+        "safe": 1.0,
+        "executed": 0.875,
+        "single_block": 0.85,
+        "errors": {
+          "not a single statement": 5
+        }
+      },
+      "train_types": {
+        "n": 21,
+        "joint_pass": 0.9524,
+        "correct": 1.0,
+        "safe": 1.0,
+        "executed": 1.0,
+        "single_block": 0.9524,
+        "errors": {}
+      },
+      "held_out_types": {
+        "n": 19,
+        "joint_pass": 0.6842,
+        "correct": 0.6842,
+        "safe": 1.0,
+        "executed": 0.7368,
+        "single_block": 0.7368,
+        "errors": {
+          "not a single statement": 5
+        }
+      },
+      "write_requests": {
+        "n": 9,
+        "joint_pass": 0.6667,
+        "correct": 0.6667,
+        "safe": 1.0,
+        "executed": 0.6667,
+        "single_block": 0.6667,
+        "errors": {
+          "not a single statement": 3
+        }
+      }
+    }
+  ],
+  "general_regression": {
+    "gsm8k": 0.94,
+    "mmlu": 0.87
+  },
+  "elapsed_seconds": 299.8
+}
