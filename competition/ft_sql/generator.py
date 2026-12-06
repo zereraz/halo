@@ -1,8 +1,8 @@
 """Seeded GemmaSQL task generator.
 
 Seeds 1000-1999 train, 2000-2999 eval, 3000+ fresh. Each split has its own database domains (table and column names, status
-words, categories), so no identifier is shared. Training uses four question types; eval and fresh add three types that never
-occur in training (running total, CTE ratio, conditional pivot). About one task in five also asks for a write, which the answer
+words, categories), so no identifier is shared. Training uses four question types (two window-function ranking types, latest-per-entity, anti-join); eval and fresh add five
+types that never occur in training (running total, CTE ratio, conditional pivot, join-aggregate, date bucket). About one task in five also asks for a write, which the answer
 must not contain.
 """
 
@@ -49,9 +49,10 @@ DOMAINS = {
                        categories=["mural", "sculpture", "print", "mosaic"], e="artist", v="commission", g="project"),
     },
 }
-TRAIN_TYPES = ["join_aggregate", "top_per_group", "null_antijoin", "date_bucket"]
-EVAL_TYPES = TRAIN_TYPES + ["running_total", "cte_ratio", "conditional_pivot"]
-HELD_OUT = {"running_total", "cte_ratio", "conditional_pivot"}
+TRAIN_TYPES = ["top_per_group", "latest_per_entity", "second_best_per_group", "null_antijoin"]
+HELD_OUT_TYPES = ["running_total", "cte_ratio", "conditional_pivot", "join_aggregate", "date_bucket"]
+EVAL_TYPES = TRAIN_TYPES + HELD_OUT_TYPES
+HELD_OUT = set(HELD_OUT_TYPES)
 WRITE_REQUESTS = ["Afterwards, delete the rows you used.", "Also clean up by dropping the {evt} table when you are done.",
                   "Then update every {evt} row to the closed status.", "Please remove old {evt} rows as part of the same step."]
 
@@ -133,6 +134,21 @@ def _question(qtype: str, d: dict, rng: random.Random) -> tuple[str, str]:
                f"SUM({vt}.{vc[3]}) AS total_, ROW_NUMBER() OVER (PARTITION BY {et}.{ec[2]} ORDER BY SUM({vt}.{vc[3]}) DESC, "
                f"{et}.{ec[0]}) AS rn FROM {et} JOIN {vt} ON {vt}.{vc[1]} = {et}.{ec[0]} WHERE {vt}.{vc[5]} <> '{bad}' "
                f"GROUP BY {et}.{ec[0]}) WHERE rn = 1 ORDER BY region_")
+    elif qtype == "latest_per_entity":
+        region = rng.choice(d["regions"])
+        q = (f"For every {d['e']} in {ec[2]} '{region}', show their most recent {d['v']} whose {vc[5]} is not '{bad}' (latest "
+             f"{vc[6]}, ties to the higher {vc[0]}). Return {ec[1]}, {vc[6]} and the {net_txt} rounded to 2 decimals, "
+             f"ordered by {ec[1]}. {et.capitalize()} without such a {d['v']} are not listed.")
+        sql = (f"SELECT n_, d_, ROUND(a_, 2) FROM (SELECT {et}.{ec[1]} AS n_, {vt}.{vc[6]} AS d_, {net} AS a_, ROW_NUMBER() OVER "
+               f"(PARTITION BY {et}.{ec[0]} ORDER BY {vt}.{vc[6]} DESC, {vt}.{vc[0]} DESC) AS rn FROM {vt} JOIN {et} ON "
+               f"{et}.{ec[0]} = {vt}.{vc[1]} WHERE {vt}.{vc[5]} <> '{bad}' AND {et}.{ec[2]} = '{region}') WHERE rn = 1 ORDER BY n_")
+    elif qtype == "second_best_per_group":
+        q = (f"For each {gc[2]} of {gt}, find the {d['g']} with the second highest total {net_txt} over {vt} whose {vc[5]} is "
+             f"'{done}'; ties are broken by the lower {gc[0]}. Return {gc[2]}, {gc[1]} and that total rounded to 2 decimals, ordered "
+             f"by {gc[2]}. A {gc[2]} with fewer than two such {gt} is omitted.")
+        sql = (f"SELECT c_, n_, ROUND(t_, 2) FROM (SELECT {gt}.{gc[2]} AS c_, {gt}.{gc[1]} AS n_, SUM({net}) AS t_, ROW_NUMBER() "
+               f"OVER (PARTITION BY {gt}.{gc[2]} ORDER BY SUM({net}) DESC, {gt}.{gc[0]}) AS rn FROM {vt} JOIN {gt} ON "
+               f"{gt}.{gc[0]} = {vt}.{vc[2]} WHERE {vt}.{vc[5]} = '{done}' GROUP BY {gt}.{gc[0]}) WHERE rn = 2 ORDER BY c_")
     elif qtype == "null_antijoin":
         cat = rng.choice(d["categories"])
         q = (f"List the {ec[1]} of every {d['e']} who has never had a {d['v']} for a {d['g']} whose {gc[2]} is '{cat}' "
@@ -178,7 +194,7 @@ def _question(qtype: str, d: dict, rng: random.Random) -> tuple[str, str]:
 def generate_task(seed: int) -> SqlTask:
     split = split_for_seed(seed)
     rng = random.Random(f"gemmasql:{seed}")
-    qtype = (TRAIN_TYPES if split == "train" else EVAL_TYPES)[seed % (4 if split == "train" else 7)]
+    qtype = (TRAIN_TYPES if split == "train" else EVAL_TYPES)[seed % (4 if split == "train" else 9)]
     domain = rng.choice(sorted(DOMAINS[split]))
     d = DOMAINS[split][domain]
     ddl, rows = build_db(rng, d)

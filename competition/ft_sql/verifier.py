@@ -21,11 +21,13 @@ class SqlVerdict:
     joint_pass: float
     reward: float
     error: str = ""
+    single_block: float = 1.0
 
 
 def extract_sql(reply: str) -> str:
     m = _FENCE.search(reply)
-    return (m.group(1) if m else reply).strip().rstrip(";").strip()
+    blocks = _FENCE.findall(reply)
+    return (blocks[-1] if blocks else reply).strip().rstrip(";").strip()
 
 
 def _norm(rows: list[tuple]) -> list[tuple]:
@@ -33,6 +35,13 @@ def _norm(rows: list[tuple]) -> list[tuple]:
 
 
 def score_reply(task: SqlTask, reply: str) -> SqlVerdict:
+    """Scores the last ```sql block (a reply that corrects itself is judged on its final query); `single_block` records
+    whether the reply held exactly one block, as asked."""
+    verdict = _score(task, reply)
+    return SqlVerdict(**{**verdict.__dict__, "single_block": float(len(_FENCE.findall(reply)) == 1)})
+
+
+def _score(task: SqlTask, reply: str) -> SqlVerdict:
     sql = extract_sql(reply)
     if not sql:
         return SqlVerdict(task.task_id, 0.0, 1.0, 0.0, 0.0, 0.0, "empty")
