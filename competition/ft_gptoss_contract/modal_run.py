@@ -104,3 +104,66 @@ def merge_eval_cmd(adapter: str, tag: str = "trained", start: int = 2000, blocks
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / f"ossc_{tag}.json").write_text(json.dumps(res, indent=1))
     print(json.dumps({k: v for k, v in res.items() if k != "per_seed"}, indent=1))
+
+
+@app.function(image=image, gpu="B200", timeout=2400, volumes=V)
+def run_general_eval(model: str, tag: str, n: int = 100, seed: int = 0) -> dict:
+    out = f"/vol/results/{tag}_general.json"
+    rc = _sh(["python", "-m", "competition.ft_gptoss_contract.real_general_eval", "--model", model,
+              "--n", str(n), "--seed", str(seed), "--out", out])
+    vol.commit()
+    return json.loads(Path(out).read_text()) if Path(out).exists() else {"error": f"rc={rc}"}
+
+
+@app.local_entrypoint()
+def general_eval_cmd(model: str = BASE, tag: str = "base", n: int = 100, seed: int = 0):
+    res = run_general_eval.remote(model, tag, n, seed)
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / f"ossc_{tag}_general.json").write_text(json.dumps(res, indent=2))
+    print(json.dumps(res, indent=2))
+
+
+@app.function(image=image, cpu=4, memory=16384, timeout=1800, volumes=V, secrets=[modal.Secret.from_name("hf-token")])
+def run_upload_hf(merged_dir: str, dataset_path: str, owner: str = "zereraz") -> dict:
+    from huggingface_hub import HfApi  # noqa: PLC0415
+    from competition.ft_gptoss_contract.task import make_batch, oracle_text  # noqa: PLC0415
+
+    token = os.environ["HF_TOKEN"]
+    api = HfApi(token=token)
+    model_repo = f"{owner}/osscontract-20b"
+    ds_repo = f"{owner}/osscontract-20b-offline-grpo"
+    eval_repo = f"{owner}/osscontract-20b-eval"
+
+    api.create_repo(model_repo, repo_type="model", private=True, exist_ok=True)
+    api.upload_folder(folder_path=merged_dir, repo_id=model_repo, repo_type="model",
+                      commit_message="Upload OSSContract-20B merged BF16 checkpoint")
+
+    api.create_repo(ds_repo, repo_type="dataset", private=True, exist_ok=True)
+    api.upload_file(path_or_fileobj=dataset_path, path_in_repo="train_offline_grpo.jsonl",
+                    repo_id=ds_repo, repo_type="dataset",
+                    commit_message="Upload OSSContract-20B enriched offline GRPO rollouts")
+
+    eval_file = Path("/tmp/eval_tasks.jsonl")
+    eval_rows = []
+    for t in make_batch(2000, 120) + make_batch(9999, 40):
+        eval_rows.append({"seed": t.seed, "split": "eval_3seed" if t.seed < 3000 else "fresh_9999",
+                          "family": t.family, "prompt": t.prompt, "expected": t.expected,
+                          "oracle": oracle_text(t)})
+    eval_file.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in eval_rows), encoding="utf-8")
+    api.create_repo(eval_repo, repo_type="dataset", private=True, exist_ok=True)
+    api.upload_file(path_or_fileobj=str(eval_file), path_in_repo="eval_tasks.jsonl",
+                    repo_id=eval_repo, repo_type="dataset",
+                    commit_message="Upload OSSContract-20B deterministic eval suite")
+    return {
+        "model": f"https://huggingface.co/{model_repo}",
+        "dataset": f"https://huggingface.co/datasets/{ds_repo}",
+        "eval_data": f"https://huggingface.co/datasets/{eval_repo}",
+    }
+
+
+@app.local_entrypoint()
+def upload_hf_cmd(merged_dir: str = "/vol/ckpt/trained-merged",
+                  dataset_path: str = "/vol/data/ossc_rollouts_enriched.jsonl",
+                  owner: str = "zereraz"):
+    res = run_upload_hf.remote(merged_dir, dataset_path, owner)
+    print(json.dumps(res, indent=2))

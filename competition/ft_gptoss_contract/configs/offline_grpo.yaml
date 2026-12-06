@@ -9,7 +9,7 @@ force_chat_template: true
 reasoning_effort_field: reasoning_effort
 
 dataset:
-- /vol/data/ossc_rollouts.jsonl
+- /vol/data/ossc_rollouts_enriched.jsonl
 test_size: 0.05
 
 use_peft: true
@@ -38,8 +38,9 @@ max_prompt_length: 1024
 max_completion_length: 1536
 seed: 42
 output_dir: /vol/ckpt/ossc
-save_strategy: "no"
-save_steps: 100000
+save_strategy: "epoch"
+save_only_model: true
+save_total_limit: 2
 eval_strategy: "no"
 logging_steps: 1
 logging_first_step: true
