@@ -1,0 +1,18 @@
+{
+  "train_runtime_s": 1091.4,
+  "global_step": 155,
+  "training_loss": -0.0587822294703895,
+  "metrics": {
+    "train_runtime": 1057.7575,
+    "train_samples_per_second": 1.169,
+    "train_steps_per_second": 0.147,
+    "total_flos": 0.0,
+    "train_loss": -0.0587822294703895
+  },
+  "peak_vram_gib": [
+    45.96,
+    61.55,
+    61.55,
+    55.44
+  ]
+}

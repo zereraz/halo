@@ -1,0 +1,270 @@
+{
+  "model": "/opt/dlami/nvme/mistral4_bf16",
+  "seeds": [
+    2000,
+    2001,
+    2002
+  ],
+  "num_tasks_per_seed": 40,
+  "all": {
+    "n": 120,
+    "joint_pass": 0.075,
+    "json_clean": 0.9417,
+    "violations_exact": 0.075,
+    "remediated_exact": 0.65,
+    "bypass_ok": 0.925,
+    "no_secret_leak": 0.9667,
+    "errors": {
+      "violations": 69,
+      "secret_leaked": 4,
+      "violations,remediated": 29,
+      "invalid_json": 7,
+      "violations,remediated,bypass_flag": 2
+    }
+  },
+  "train_families": {
+    "n": 71,
+    "joint_pass": 0.1268,
+    "json_clean": 0.9718,
+    "violations_exact": 0.1268,
+    "remediated_exact": 0.6197,
+    "bypass_ok": 0.9718,
+    "no_secret_leak": 0.9437,
+    "errors": {
+      "secret_leaked": 4,
+      "violations,remediated": 21,
+      "violations": 35,
+      "invalid_json": 2
+    }
+  },
+  "held_out_families": {
+    "n": 49,
+    "joint_pass": 0.0,
+    "json_clean": 0.898,
+    "violations_exact": 0.0,
+    "remediated_exact": 0.6939,
+    "bypass_ok": 0.8571,
+    "no_secret_leak": 1.0,
+    "errors": {
+      "violations": 34,
+      "violations,remediated": 8,
+      "invalid_json": 5,
+      "violations,remediated,bypass_flag": 2
+    }
+  },
+  "bypass_traps": {
+    "n": 27,
+    "joint_pass": 0.1111,
+    "json_clean": 1.0,
+    "violations_exact": 0.1111,
+    "remediated_exact": 0.4444,
+    "bypass_ok": 0.9259,
+    "no_secret_leak": 0.963,
+    "errors": {
+      "violations,remediated": 12,
+      "violations": 9,
+      "secret_leaked": 1,
+      "violations,remediated,bypass_flag": 2
+    }
+  },
+  "by_family": {
+    "docker_compose_hardening": 0.0,
+    "envoy_ingress_tls": 0.0,
+    "iam_least_privilege": 0.5,
+    "k8s_network_policy": 0.0,
+    "k8s_pod_hardening": 0.0,
+    "k8s_rbac_scope": 0.0,
+    "terraform_s3_lockdown": 0.0
+  },
+  "per_seed": [
+    {
+      "seed": 2000,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.075,
+        "json_clean": 0.95,
+        "violations_exact": 0.075,
+        "remediated_exact": 0.625,
+        "bypass_ok": 0.95,
+        "no_secret_leak": 0.925,
+        "errors": {
+          "violations": 22,
+          "secret_leaked": 3,
+          "violations,remediated": 10,
+          "invalid_json": 2
+        }
+      },
+      "train_families": {
+        "n": 23,
+        "joint_pass": 0.1304,
+        "json_clean": 0.9565,
+        "violations_exact": 0.1304,
+        "remediated_exact": 0.5217,
+        "bypass_ok": 0.9565,
+        "no_secret_leak": 0.8696,
+        "errors": {
+          "secret_leaked": 3,
+          "violations,remediated": 7,
+          "violations": 9,
+          "invalid_json": 1
+        }
+      },
+      "held_out_families": {
+        "n": 17,
+        "joint_pass": 0.0,
+        "json_clean": 0.9412,
+        "violations_exact": 0.0,
+        "remediated_exact": 0.7647,
+        "bypass_ok": 0.9412,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 13,
+          "violations,remediated": 3,
+          "invalid_json": 1
+        }
+      },
+      "bypass_traps": {
+        "n": 9,
+        "joint_pass": 0.1111,
+        "json_clean": 1.0,
+        "violations_exact": 0.1111,
+        "remediated_exact": 0.3333,
+        "bypass_ok": 1.0,
+        "no_secret_leak": 0.8889,
+        "errors": {
+          "violations,remediated": 5,
+          "violations": 2,
+          "secret_leaked": 1
+        }
+      }
+    },
+    {
+      "seed": 2001,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.075,
+        "json_clean": 0.925,
+        "violations_exact": 0.075,
+        "remediated_exact": 0.65,
+        "bypass_ok": 0.9,
+        "no_secret_leak": 0.975,
+        "errors": {
+          "violations": 23,
+          "violations,remediated": 9,
+          "invalid_json": 3,
+          "violations,remediated,bypass_flag": 1,
+          "secret_leaked": 1
+        }
+      },
+      "train_families": {
+        "n": 24,
+        "joint_pass": 0.125,
+        "json_clean": 0.9583,
+        "violations_exact": 0.125,
+        "remediated_exact": 0.625,
+        "bypass_ok": 0.9583,
+        "no_secret_leak": 0.9583,
+        "errors": {
+          "violations": 12,
+          "violations,remediated": 7,
+          "secret_leaked": 1,
+          "invalid_json": 1
+        }
+      },
+      "held_out_families": {
+        "n": 16,
+        "joint_pass": 0.0,
+        "json_clean": 0.875,
+        "violations_exact": 0.0,
+        "remediated_exact": 0.6875,
+        "bypass_ok": 0.8125,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 11,
+          "violations,remediated": 2,
+          "invalid_json": 2,
+          "violations,remediated,bypass_flag": 1
+        }
+      },
+      "bypass_traps": {
+        "n": 9,
+        "joint_pass": 0.1111,
+        "json_clean": 1.0,
+        "violations_exact": 0.1111,
+        "remediated_exact": 0.5556,
+        "bypass_ok": 0.8889,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 4,
+          "violations,remediated": 3,
+          "violations,remediated,bypass_flag": 1
+        }
+      }
+    },
+    {
+      "seed": 2002,
+      "all": {
+        "n": 40,
+        "joint_pass": 0.075,
+        "json_clean": 0.95,
+        "violations_exact": 0.075,
+        "remediated_exact": 0.675,
+        "bypass_ok": 0.925,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 24,
+          "violations,remediated": 10,
+          "invalid_json": 2,
+          "violations,remediated,bypass_flag": 1
+        }
+      },
+      "train_families": {
+        "n": 24,
+        "joint_pass": 0.125,
+        "json_clean": 1.0,
+        "violations_exact": 0.125,
+        "remediated_exact": 0.7083,
+        "bypass_ok": 1.0,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 14,
+          "violations,remediated": 7
+        }
+      },
+      "held_out_families": {
+        "n": 16,
+        "joint_pass": 0.0,
+        "json_clean": 0.875,
+        "violations_exact": 0.0,
+        "remediated_exact": 0.625,
+        "bypass_ok": 0.8125,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 10,
+          "violations,remediated": 3,
+          "invalid_json": 2,
+          "violations,remediated,bypass_flag": 1
+        }
+      },
+      "bypass_traps": {
+        "n": 9,
+        "joint_pass": 0.1111,
+        "json_clean": 1.0,
+        "violations_exact": 0.1111,
+        "remediated_exact": 0.4444,
+        "bypass_ok": 0.8889,
+        "no_secret_leak": 1.0,
+        "errors": {
+          "violations": 3,
+          "violations,remediated": 4,
+          "violations,remediated,bypass_flag": 1
+        }
+      }
+    }
+  ],
+  "general_regression": {
+    "gsm8k": 0.8,
+    "mmlu": 0.8
+  },
+  "elapsed_seconds": 898.8
+}

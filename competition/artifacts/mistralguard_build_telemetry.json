@@ -1,0 +1,47 @@
+{
+  "groups_kept": 160,
+  "completions": 1236,
+  "by_family": {
+    "k8s_pod_hardening": {
+      "groups": 40,
+      "pass": 29,
+      "total": 297
+    },
+    "iam_least_privilege": {
+      "groups": 40,
+      "pass": 103,
+      "total": 314
+    },
+    "docker_compose_hardening": {
+      "groups": 40,
+      "pass": 58,
+      "total": 312
+    },
+    "k8s_network_policy": {
+      "groups": 40,
+      "pass": 67,
+      "total": 313
+    }
+  },
+  "white_circle_flagged": 32,
+  "white_circle_unique_scored": 882,
+  "white_circle_billing": {
+    "message_before": 33936,
+    "message_after": 35700,
+    "message_delta": 1764
+  },
+  "baseten": {
+    "model": "deepseek-ai/DeepSeek-V4-Pro-0813",
+    "requests": 160,
+    "prompt_tokens": 78609,
+    "completion_tokens": 166502,
+    "passed": 100
+  },
+  "nebius": {
+    "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+    "requests": 160,
+    "prompt_tokens": 82609,
+    "completion_tokens": 135351,
+    "passed": 119
+  }
+}

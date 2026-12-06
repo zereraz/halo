@@ -1,0 +1,62 @@
+# Offline GRPO (DAPO) for MistralGuard-119B on 4x RTX PRO 6000 (FSDP2, ep_size=1, zero DeepEP).
+# Launch:
+#   accelerate launch --num_processes 4 --config_file scripts/accelerate_configs/fsdp2.yaml \
+#       scripts/training/grpo/offline.py competition/ft_iac/configs/offline_grpo_mistral4_fsdp2.yaml --report_to=none
+
+model_name_or_path: /opt/dlami/nvme/mistral4_bf16
+moe_balancing: none
+use_grouped_gemm: false
+
+dataset:
+  - /opt/dlami/nvme/tmp/mistralguard_offline_grpo.jsonl
+test_size: 0.05
+
+# Pure PEFT LoRA on MLA attention projections -> ~100 MB adapter, zero DeepEP required.
+use_peft: true
+lora_r: 16
+lora_alpha: 32
+lora_target_modules:
+  - q_a_proj
+  - q_b_proj
+  - kv_a_proj_with_mqa
+  - kv_b_proj
+  - o_proj
+
+loss_type: dapo
+advantage_method: quantile_norm
+drop_degenerate_groups: true
+kl_beta: 0.05
+initial_min_log_prob: -0.5
+min_log_prob: -3.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 1
+per_device_eval_batch_size: 1
+gradient_accumulation_steps: 4
+num_train_epochs: 1.5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 3.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 8
+
+max_prompt_length: 1024
+max_completion_length: 512
+
+output_dir: /mnt/halo/results/ft_mistral/ckpt
+save_steps: 50
+eval_strategy: "no"
+save_total_limit: 2
+save_only_model: true
+
+seed: 42
+data_seed: 42
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+dataset_num_proc: 1

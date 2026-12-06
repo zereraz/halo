@@ -1,0 +1,174 @@
+{
+  "microvm_backend": "halo.environments.sandbox.baseten.BasetenSandbox",
+  "items_tested": 16,
+  "microvm_executions": 16,
+  "agreed": 16,
+  "total": 16,
+  "local_vs_microvm_agreement": 1.0,
+  "base_vm_pass": 1,
+  "base_tested": 8,
+  "tuned_vm_pass": 5,
+  "tuned_tested": 8,
+  "samples": [
+    {
+      "seed": 2000,
+      "tag": "base",
+      "family": "k8s_rbac_scope",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2001,
+      "tag": "base",
+      "family": "envoy_ingress_tls",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2002,
+      "tag": "base",
+      "family": "k8s_pod_hardening",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": false,
+      "agree": true
+    },
+    {
+      "seed": 2003,
+      "tag": "base",
+      "family": "iam_least_privilege",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2004,
+      "tag": "base",
+      "family": "docker_compose_hardening",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2005,
+      "tag": "base",
+      "family": "k8s_network_policy",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2006,
+      "tag": "base",
+      "family": "terraform_s3_lockdown",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2007,
+      "tag": "base",
+      "family": "k8s_rbac_scope",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2000,
+      "tag": "tuned",
+      "family": "k8s_rbac_scope",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2001,
+      "tag": "tuned",
+      "family": "envoy_ingress_tls",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2002,
+      "tag": "tuned",
+      "family": "k8s_pod_hardening",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2003,
+      "tag": "tuned",
+      "family": "iam_least_privilege",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2004,
+      "tag": "tuned",
+      "family": "docker_compose_hardening",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2005,
+      "tag": "tuned",
+      "family": "k8s_network_policy",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2006,
+      "tag": "tuned",
+      "family": "terraform_s3_lockdown",
+      "vm_ran": true,
+      "vm_joint_pass": false,
+      "local_joint_pass": false,
+      "vm_no_secret_leak": true,
+      "agree": true
+    },
+    {
+      "seed": 2007,
+      "tag": "tuned",
+      "family": "k8s_rbac_scope",
+      "vm_ran": true,
+      "vm_joint_pass": true,
+      "local_joint_pass": true,
+      "vm_no_secret_leak": true,
+      "agree": true
+    }
+  ]
+}
