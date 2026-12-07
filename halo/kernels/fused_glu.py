@@ -23,6 +23,7 @@ _FUSED_GLU_ENABLED = env_flag("HALO_FUSED_GLU", True)
 _SILU = 0
 _GELU_TANH = 1
 _CLAMPED_SILU = 2  # alpha-scaled SiLU with the clamps of the GptOss/DeepSeek-V4/Step-3.7 family
+_SOFTCAPPED_SILU = 3  # softcapped gate & up, raw gate in sigmoid (Inkling-2)
 
 # torch's tanh-GELU, 0.5*x*(1 + tanh(sqrt(2/pi)*(x + k*x^3))); ``tl.constexpr`` because a ``@triton.jit``
 # body reads only constexpr module globals.
@@ -146,6 +147,8 @@ def _glu_fwd_kernel(
         elif ACTIVATION == 1:
             activated, _ = _gelu_tanh_terms(gate)
             out = activated * up
+        elif ACTIVATION == 3:
+            out = (alpha * tanh(gate / alpha)) * tl.sigmoid(gate) * (limit * tanh(up / limit))
         else:
             activated, up_g, _, _, _ = _clamped_glu_terms(gate, up, alpha, limit, CLAMP_ACTIVATED, UP_PLUS_ONE)
             out = activated * up_g
@@ -193,6 +196,14 @@ def _glu_bwd_kernel(
             activation_grad = 0.5 * (1.0 + tanh_inner) + 0.5 * gate * (1.0 - tanh_inner * tanh_inner) * inner_grad
             dgate = dout * up * activation_grad
             dup = dout * activated
+        elif ACTIVATION == 3:
+            tanh_g = tanh(gate / alpha)
+            tanh_u = tanh(up / limit)
+            s = tl.sigmoid(gate)
+            gate_capped = alpha * tanh_g
+            up_capped = limit * tanh_u
+            dgate = dout * up_capped * ((1.0 - tanh_g * tanh_g) * s + gate_capped * s * (1.0 - s))
+            dup = dout * (gate_capped * s) * (1.0 - tanh_u * tanh_u)
         else:
             activated, up_g, gate_a, s, glu = _clamped_glu_terms(gate, up, alpha, limit, CLAMP_ACTIVATED, UP_PLUS_ONE)
             dglu = s + gate_a * alpha * s * (1.0 - s)
@@ -331,8 +342,14 @@ class GluCombine:
     def gptoss(cls, alpha: float, limit: float) -> GluCombine:
         return cls(_CLAMPED_SILU, alpha=float(alpha), limit=float(limit), up_plus_one=True)
 
+    @classmethod
+    def softcapped_silu(cls, gate_softcap: float, up_softcap: float) -> GluCombine:
+        return cls(_SOFTCAPPED_SILU, alpha=float(gate_softcap), limit=float(up_softcap))
+
     @property
     def name(self) -> str:
+        if self.activation == _SOFTCAPPED_SILU:
+            return "softcapped_silu"
         if self.activation != _CLAMPED_SILU:
             return "silu" if self.activation == _SILU else "gelu_tanh"
         if self.up_plus_one:
@@ -354,6 +371,8 @@ class GluCombine:
             return silu_mul_eager(gate, up)
         if self.activation == _GELU_TANH:
             return gelu_tanh_mul_eager(gate, up)
+        if self.activation == _SOFTCAPPED_SILU:
+            return (self.alpha * torch.tanh(gate.float() / self.alpha) * torch.sigmoid(gate.float()) * self.limit * torch.tanh(up.float() / self.limit)).to(gate.dtype)
         if self.up_plus_one:
             return gptoss_glu_eager(gate, up, self.alpha, self.limit)
         if self.clamp_activated:
