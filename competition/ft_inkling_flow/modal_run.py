@@ -95,19 +95,19 @@ def eval_all_cmd(model: str = BASE, tag: str = "base"):
 
 
 @app.function(image=image, gpu="B200", timeout=5400, volumes=V)
-def run_rollouts(model: str, n: int, group: int, out: str) -> str:
+def run_rollouts(model: str, start: int, n: int, group: int, out: str) -> str:
     rc = _sh(["python", "-m", "competition.ft_inkling_flow.gen", "rollouts", "--model", model,
-              "--n", str(n), "--group", str(group), "--out", out])
+              "--start", str(start), "--n", str(n), "--group", str(group), "--out", out])
     vol.commit()
     return f"rc={rc} {out}"
 
 
 @app.local_entrypoint()
-def rollouts_cmd(model: str = BASE, n: int = 300, group: int = 8, out: str = "/vol/data/inklingflow_raw.jsonl"):
-    print(run_rollouts.remote(model, n, group, out))
+def rollouts_cmd(model: str = BASE, start: int = 1000, n: int = 300, group: int = 8, out: str = "/vol/data/inklingflow_raw.jsonl"):
+    print(run_rollouts.remote(model, start, n, group, out))
 
 
-@app.function(image=image, gpu="B200", timeout=5400, volumes=V)
+@app.function(image=image, gpu="B200", timeout=7200, volumes=V)
 def run_train(tag: str = "inklingflow", overrides: str = "{}") -> str:
     import yaml  # noqa: PLC0415
 

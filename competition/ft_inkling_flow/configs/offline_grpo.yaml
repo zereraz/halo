@@ -6,7 +6,7 @@ moe_balancing: none
 reasoning_effort_field: reasoning_effort
 
 dataset:
-- /vol/data/inklingflow_enriched.jsonl
+- /vol/data/inklingflow_r3_enriched.jsonl
 test_size: 0.05
 
 use_peft: true
@@ -20,6 +20,7 @@ kl_beta: 0.04
 advantage_method: quantile_norm
 drop_degenerate_groups: true
 initial_min_log_prob: -0.5
+min_log_prob: -3.0
 
 per_device_train_batch_size: 1
 per_device_eval_batch_size: 1
@@ -27,16 +28,17 @@ gradient_accumulation_steps: 8
 gradient_checkpointing: true
 gradient_checkpointing_kwargs:
   use_reentrant: true
-num_train_epochs: 3.0
+num_train_epochs: 1.5
 learning_rate: 5.0e-05
 weight_decay: 0.0
 lr_scheduler_type: cosine
-warmup_steps: 5
+warmup_steps: 10
 max_prompt_length: 1024
 max_completion_length: 768
 seed: 42
-output_dir: /vol/ckpt/inklingflow
-save_strategy: "epoch"
+output_dir: /vol/ckpt/inklingflow-r3
+save_strategy: "steps"
+save_steps: 250
 save_only_model: true
 save_total_limit: 2
 eval_strategy: "no"

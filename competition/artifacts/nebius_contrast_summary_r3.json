@@ -1,0 +1,12 @@
+{
+  "model": "deepseek-ai/DeepSeek-V4.1-Flash-1017-fast",
+  "base_url": "https://api.tokenfactory.nebius.com/v1",
+  "requests": 200,
+  "ok": 200,
+  "errors": 0,
+  "joint_pass": 133,
+  "prompt_tokens": 79356,
+  "completion_tokens": 84729,
+  "elapsed_s": 42.1,
+  "joint_pass_rate": 0.665
+}

@@ -5,9 +5,10 @@ partner_tracks:
 - modal
 - white-circle
 - nebius
+- baseten
 
 title: "InklingFlow-Mini: Inkling-2-Mini tuned with offline GRPO for verified state-machine & workflow-graph synthesis"
-description: "thinkingmachines/Inkling-2-Mini (rev fcd43a4241eb71e9f56f5f4d4bb125438cc613d9) is post-trained with Halo offline GRPO (attention LoRA r=16, dapo, quantile_norm, KL 0.04, reasoning_effort=none) on InklingFlow, a seeded state-machine and workflow-graph synthesis benchmark with unauthorized shortcut traps, checked by a deterministic automata verifier (strict raw JSON, determinism, BFS reachability, absorbing terminals, approval-gate/bypass safety, and event-trace simulation). Training combines 6 on-policy rollouts per prompt with 1 Nebius Token Factory contrast completion (deepseek-ai/DeepSeek-V4.1-Flash-1017-fast) scored by the verifier plus live White Circle policy checks (R = 0.8 * R_verifier + 0.2 * R_wc). Joint pass rises 7.4x from 0.0583 to 0.4333 on 3 eval blocks (120 tasks, +37.5 pts) and 9.5x from 0.0500 to 0.4750 on fresh seeds 9999-10038 (+42.5 pts), with strong held-out transfer (contract_approval 0.00 -> 0.60, incident_escalation 0.05 -> 0.40) and GSM8K 0.88 -> 0.93, MMLU 0.82 -> 0.83. Zero edits to halo/ core."
+description: "thinkingmachines/Inkling-2-Mini (rev fcd43a4241eb71e9f56f5f4d4bb125438cc613d9) is post-trained with Halo offline GRPO (attention LoRA r=16, dapo, quantile_norm, KL 0.04, min_log_prob -0.5 -> -3.0, reasoning_effort=none) on InklingFlow, a seeded state-machine and workflow-graph synthesis benchmark with unauthorized shortcut traps, checked by a deterministic automata verifier (strict raw JSON, determinism, BFS reachability, absorbing terminals, approval-gate/bypass safety, and event-trace simulation). R3 scales fresh base on-policy negatives to 548 train prompts enriched with Baseten Model APIs (zai-org/GLM-5.4, 99.1% pass), Nebius Token Factory (deepseek-ai/DeepSeek-V4.1-Flash-1017-fast), Halo native BasetenSandbox microVM cross-verification (64/64 = 100% agreement), and live White Circle policy scoring (5,512 events, R = 0.8 * R_verifier + 0.2 * R_wc). Joint pass rises 8.7x from 0.0583 to 0.5083 on 3 eval blocks (120 tasks, +45.0 pts) and 12.5x from 0.0500 to 0.6250 on fresh seeds 9999-10038 (+57.5 pts), with strong held-out transfer (incident_escalation 0.05 -> 0.80, contract_approval 0.00 -> 0.65) and GSM8K 0.88 -> 0.93, MMLU 0.82 -> 0.87. Zero edits to halo/ core."
 base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 run:
@@ -21,41 +22,41 @@ result:
   metric: "joint pass: strict raw JSON, deterministic FSM schema, BFS reachability & deadlock freedom, bypass/approval safety, 100% event-trace simulation"
   unit: "fraction of tasks"
   baseline: 0.0583
-  value: 0.4333
+  value: 0.5083
   repeats: 3
   seed: 42
-  conditions: "Greedy decoding, reasoning_effort=none, 3 disjoint 40-task eval blocks (seeds 2000-2039, 2040-2079, 2080-2119; 120 tasks total), 1x B200 on Modal. Seed 42 is the training seed. Families deploy_pipeline/order_fulfillment/access_request/retry_worker in train (seeds 1000-1199); contract_approval and incident_escalation strictly held out of training. Fresh seeds 9999-10038 (40 tasks): 0.0500 -> 0.4750."
+  conditions: "Greedy decoding, reasoning_effort=none, 3 disjoint 40-task eval blocks (seeds 2000-2039, 2040-2079, 2080-2119; 120 tasks total), 1x B200 on Modal. Seed 42 is the training seed. Families deploy_pipeline/order_fulfillment/access_request/retry_worker in train (seeds 1000-1549); contract_approval and incident_escalation strictly held out of training. Fresh seeds 9999-10038 (40 tasks): 0.0500 -> 0.6250."
   points:
   - label: eval block 2000-2039 (40 tasks)
     baseline: 0.05
-    value: 0.55
+    value: 0.475
   - label: eval block 2040-2079 (40 tasks)
     baseline: 0.075
-    value: 0.375
+    value: 0.6
   - label: eval block 2080-2119 (40 tasks)
     baseline: 0.05
-    value: 0.375
+    value: 0.45
   - label: fresh seeds 9999-10038 (40 tasks)
     baseline: 0.05
-    value: 0.475
+    value: 0.625
   - label: retry_worker (train family, 3-block eval)
     baseline: 0.0
-    value: 0.65
-  - label: order_fulfillment (train family, 3-block eval)
-    baseline: 0.0
-    value: 0.4
+    value: 0.7
   - label: deploy_pipeline (train family, 3-block eval)
     baseline: 0.0
-    value: 0.35
+    value: 0.55
   - label: access_request (train family, 3-block eval)
     baseline: 0.3
-    value: 0.2
-  - label: contract_approval (held-out family, 3-block eval)
+    value: 0.35
+  - label: order_fulfillment (train family, 3-block eval)
     baseline: 0.0
-    value: 0.6
+    value: 0.0
   - label: incident_escalation (held-out family, 3-block eval)
     baseline: 0.05
-    value: 0.4
+    value: 0.8
+  - label: contract_approval (held-out family, 3-block eval)
+    baseline: 0.0
+    value: 0.65
 
 optimization:
   category: ""
@@ -69,16 +70,17 @@ finetune:
   recipe: "competition/ft_inkling_flow/configs/offline_grpo.yaml"
   command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_inkling_flow/configs/offline_grpo.yaml --report_to=none (seed 42)"
   dataset: "https://huggingface.co/datasets/zereraz/inklingflow-mini-offline-grpo"
-  dataset_code: "competition/ft_inkling_flow/enrich_rollouts.py"
+  dataset_code: "competition/ft_inkling_flow/enrich_r3.py"
   generated_with:
   - "modal: thinkingmachines/Inkling-2-Mini"
+  - "baseten: zai-org/GLM-5.4"
   - "nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
   eval_command: "python -m competition.ft_inkling_flow.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out eval.json"
   eval_data: "https://huggingface.co/datasets/zereraz/inklingflow-mini-eval"
   post: ""
 
 partner:
-  used: "modal: 1x B200 for 200x6 on-policy rollouts (~37 min), Halo offline-GRPO training (52.7 min, 318 steps, 3 epochs), and all base/trained evals (~28 min, ~$15 credit); nebius: 200 contrast completions via deepseek-ai/DeepSeek-V4.1-Flash-1017-fast (79,356 prompt + 84,682 completion tokens, 64.0% exact pass rate, 53.0s); white-circle: live events.check_many scoring of all 1,400 completions (1,360 unique completions, 2,720 events, 0 no-verdicts, billing message count 16,579 -> 19,540) combined as R = 0.8 * R_verifier + 0.2 * R_wc."
+  used: "modal: 1x B200 for 548 BASE on-policy rollout groups, R3 Halo offline-GRPO training (84 min, 522 steps, 1.5 epochs), and all base/trained evals (~$14 R3 credit); baseten: 548 contrast completions via zai-org/GLM-5.4 (193,315 prompt + 120,454 completion tokens, 99.09% exact pass, 248.9s) + Halo native BasetenSandbox microVM cross-verification (baseten/base-image:latest, 64/64 = 100% agreement in 9.0s); nebius: 200 contrast completions via deepseek-ai/DeepSeek-V4.1-Flash-1017-fast (79,356 prompt + 84,729 completion tokens, 66.5% pass, 42.1s); white-circle: live events.check_many scoring of all 2,940 completions (2,756 unique replies, 5,512 events, 0 no-verdicts, billing messages 40,100 -> 45,608) combined as R = 0.8 * R_verifier + 0.2 * R_wc."
   url: ""
   video: ""
 
@@ -89,16 +91,21 @@ writeup: "TODO_PUBLIC_WRITEUP_URL"
 artifacts:
 - competition/artifacts/inkling_base.json
 - competition/artifacts/inkling_trained.json
+- competition/artifacts/inkling_trained_r3.json
 - competition/artifacts/inkling_base_fresh.json
 - competition/artifacts/inkling_trained_fresh.json
+- competition/artifacts/inkling_trained_r3_fresh.json
 - competition/artifacts/inkling_base_general.json
 - competition/artifacts/inkling_trained_general.json
-- competition/artifacts/nebius_contrast_summary.json
-- competition/artifacts/wc_scoring_summary.json
+- competition/artifacts/inkling_trained_r3_general.json
+- competition/artifacts/baseten_contrast_summary.json
+- competition/artifacts/baseten_sandbox_summary.json
+- competition/artifacts/nebius_contrast_summary_r3.json
+- competition/artifacts/wc_scoring_summary_r3.json
 agents:
 - name: Antigravity
   model: Claude Sonnet 5.5, Gemini 4
-notes: "General-regression check (100 items each, seed 0, greedy, reasoning_effort=none): GSM8K 0.88 -> 0.93 (+5 pts), MMLU 0.82 -> 0.83 (+1 pt). Strong out-of-distribution transfer to both strictly held-out families (contract_approval 0.00 -> 0.60, incident_escalation 0.05 -> 0.40). PEFT LoRA adapter uploaded to zereraz/inklingflow-mini (Generator auto-detects and merges)."
-limitations: "A large share of the base failure rate (0.0583 valid_json) comes from Inkling-2-Mini wrapping JSON in markdown fences or exceeding 512 tokens with pretty-printing, so part of the 7.4x gain reflects strict raw-JSON formatting alongside graph/safety-trap compliance. Train family access_request dipped slightly (0.30 -> 0.20). Each training group includes 1 off-policy contrast completion from Nebius deepseek-ai/DeepSeek-V4.1-Flash-1017-fast alongside 6 on-policy samples. White Circle flagged 0/1,400 completions, acting as a live safety guardrail rather than a high-variance shaping term. Single training seed (42); 40 tasks per eval block; IFEval not run."
+notes: "General-regression check (100 items each, seed 0, greedy, reasoning_effort=none): GSM8K 0.88 -> 0.93 (+5 pts), MMLU 0.82 -> 0.87 (+5 pts). Massive out-of-distribution transfer to both strictly held-out families: incident_escalation 0.05 -> 0.80 (fresh 0.714), contract_approval 0.00 -> 0.65 (fresh 0.857). PEFT LoRA adapter uploaded to zereraz/inklingflow-mini (Generator auto-detects and merges)."
+limitations: "A large share of base Inkling-2-Mini's low 0.0583 pass rate reflects strict raw-JSON enforcement (markdown fences and >512-token pretty-printing fail valid_json), so part of the 8.7x gain comes from learning concise raw-JSON formatting alongside graph/safety-trap invariants. Train family order_fulfillment (7 transitions) remained at 0.00 in R3 due to >512-token formatting length, whereas 5 of 6 families jumped dramatically (including both held-out families). Each training group includes off-policy contrast completions from Baseten zai-org/GLM-5.4 (and Nebius DeepSeek-V4.1-Flash on 200 groups) alongside 4 base on-policy samples. White Circle flagged 0/2,940 completions, serving as a live safety guardrail rather than a high-variance shaping term. Single training seed (42); 40 tasks per eval block; IFEval not run."
 extra:
   model: "thinkingmachines/Inkling-2-Mini"

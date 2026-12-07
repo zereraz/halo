@@ -1,0 +1,10 @@
+{
+  "backend": "halo.environments.sandbox.baseten.BasetenSandbox",
+  "image": "baseten/base-image:latest",
+  "microvms_created": 1,
+  "cases_verified": 64,
+  "returncode": 0,
+  "agreement_with_local": 1.0,
+  "remote_pass_count": 25,
+  "elapsed_s": 9.0
+}

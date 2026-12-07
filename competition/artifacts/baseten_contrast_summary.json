@@ -1,0 +1,12 @@
+{
+  "model": "zai-org/GLM-5.4",
+  "base_url": "https://inference.baseten.co/v1",
+  "requests": 548,
+  "ok": 548,
+  "errors": 0,
+  "joint_pass": 543,
+  "prompt_tokens": 193315,
+  "completion_tokens": 120454,
+  "elapsed_s": 248.9,
+  "joint_pass_rate": 0.9909
+}

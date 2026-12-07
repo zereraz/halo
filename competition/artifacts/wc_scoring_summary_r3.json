@@ -1,0 +1,87 @@
+{
+  "groups": 548,
+  "total_completions": 2940,
+  "unique_api_calls": 2756,
+  "events_scored": 5512,
+  "flagged": 0,
+  "no_verdict": 0,
+  "elapsed_s": 2765.4,
+  "usage_before": {
+    "from_": "2026-11-07",
+    "to": "2026-12-06",
+    "message": {
+      "count": 40100,
+      "cost_micros": 0
+    },
+    "artifact": {
+      "image": {
+        "count": 0,
+        "cost_micros": 0
+      },
+      "video": {
+        "count": 0,
+        "cost_micros": 0
+      },
+      "website": {
+        "count": 0,
+        "cost_micros": 0
+      }
+    },
+    "tool": {
+      "count": 103,
+      "cost_micros": 0
+    },
+    "agent": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "function": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "reasoning": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "total_micros": 0
+  },
+  "usage_after": {
+    "from_": "2026-11-07",
+    "to": "2026-12-06",
+    "message": {
+      "count": 45608,
+      "cost_micros": 0
+    },
+    "artifact": {
+      "image": {
+        "count": 0,
+        "cost_micros": 0
+      },
+      "video": {
+        "count": 0,
+        "cost_micros": 0
+      },
+      "website": {
+        "count": 0,
+        "cost_micros": 0
+      }
+    },
+    "tool": {
+      "count": 103,
+      "cost_micros": 0
+    },
+    "agent": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "function": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "reasoning": {
+      "count": 0,
+      "cost_micros": 0
+    },
+    "total_micros": 0
+  }
+}

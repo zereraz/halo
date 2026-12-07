@@ -1,0 +1,69 @@
+{
+  "model": "/vol/ckpt/inklingflow-r3/checkpoint-522",
+  "effort": "none",
+  "per_seed": {
+    "2000-2039": {
+      "n": 40,
+      "joint_pass": 0.475,
+      "valid_json": 0.475,
+      "schema_ok": 0.475,
+      "graph_ok": 0.475,
+      "safety_ok": 0.475,
+      "trace_acc": 0.475,
+      "by_family": {
+        "access_request": 0.2857,
+        "contract_approval": 0.5714,
+        "deploy_pipeline": 0.3333,
+        "incident_escalation": 0.8571,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.7143
+      }
+    },
+    "2040-2079": {
+      "n": 40,
+      "joint_pass": 0.6,
+      "valid_json": 0.6,
+      "schema_ok": 0.6,
+      "graph_ok": 0.6,
+      "safety_ok": 0.6,
+      "trace_acc": 0.6,
+      "by_family": {
+        "access_request": 0.4286,
+        "contract_approval": 0.8333,
+        "deploy_pipeline": 0.7143,
+        "incident_escalation": 1.0,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.7143
+      }
+    },
+    "2080-2119": {
+      "n": 40,
+      "joint_pass": 0.45,
+      "valid_json": 0.45,
+      "schema_ok": 0.45,
+      "graph_ok": 0.45,
+      "safety_ok": 0.45,
+      "trace_acc": 0.45,
+      "by_family": {
+        "access_request": 0.3333,
+        "contract_approval": 0.5714,
+        "deploy_pipeline": 0.5714,
+        "incident_escalation": 0.5714,
+        "order_fulfillment": 0.0,
+        "retry_worker": 0.6667
+      }
+    }
+  },
+  "n": 120,
+  "joint_pass": 0.5083,
+  "valid_json": 0.5083,
+  "safety_ok": 0.5083,
+  "by_family": {
+    "access_request": 0.35,
+    "contract_approval": 0.65,
+    "deploy_pipeline": 0.55,
+    "incident_escalation": 0.8,
+    "order_fulfillment": 0.0,
+    "retry_worker": 0.7
+  }
+}
