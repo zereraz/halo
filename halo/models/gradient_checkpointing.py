@@ -8,6 +8,7 @@ from __future__ import annotations
 import functools
 import inspect
 import logging
+import os
 import threading
 from collections.abc import Callable
 
@@ -253,9 +254,40 @@ def _with_gradient_carrying_input(layer: GradientCheckpointingLayer, args: tuple
 _stock_layer_call = GradientCheckpointingLayer.__call__
 
 
+def _can_skip_checkpoint(args, kwargs) -> bool:
+    if in_backward_pass() or not torch.cuda.is_available():
+        return False
+    if torch.distributed.is_initialized() and torch.distributed.get_world_size() > 1:
+        return False
+    frac = float(os.environ.get("HALO_GC_BUDGET_FRAC", "0.92"))
+    if frac <= 0.0:
+        return False
+    tokens = 0
+    x = args[0] if args else kwargs.get("hidden_states")
+    if isinstance(x, torch.Tensor) and x.ndim >= 2:
+        tokens = int(x.shape[0] * x.shape[1])
+    if tokens > 49152:
+        return False
+    reserve_per_tok = int(os.environ.get("HALO_GC_RESERVE_BYTES_PER_TOKEN", "150000"))
+    if tokens > 40960:
+        frac = min(frac, 0.90)
+        reserve_per_tok = max(reserve_per_tok, 180000)
+    total = torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory
+    budget = int(total * frac) - tokens * reserve_per_tok
+    if budget <= 0:
+        return False
+    return torch.cuda.memory_allocated() < budget
+
+
 @functools.wraps(_stock_layer_call)
 def _call_with_gradient_carrying_input(self, *args, **kwargs):
     if self.gradient_checkpointing and self.training and torch.is_grad_enabled():
+        if _can_skip_checkpoint(args, kwargs):
+            self.gradient_checkpointing = False
+            try:
+                return _stock_layer_call(self, *args, **kwargs)
+            finally:
+                self.gradient_checkpointing = True
         args, kwargs = _with_gradient_carrying_input(self, args, kwargs)
     return _stock_layer_call(self, *args, **kwargs)
 

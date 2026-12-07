@@ -8,6 +8,7 @@ import torch.nn.functional as F
 
 from halo.distributed.expert_parallel.moe_layer.layer import EPMoELayerBase
 from halo.kernels.fused_glu import GluCombine, fused_glu_enabled
+from halo.kernels.grouped_mm import _can_triton_grouped_mm, grouped_mm
 from halo.kernels.moe_permute import MoEExpertBiasGather
 from halo.models.moe.balancing import BALANCING_BIASES_ATTR
 from halo.models.moe.expert_layout import split_interleaved_gate_up
@@ -136,6 +137,38 @@ class EPGptOssMoELayer(EPMoELayerBase):
     def _deinterleaved_gate_up_attrs(self) -> tuple[str, str]:
         return ("gate_proj_gmm", "up_proj_gmm") if hasattr(self, "gate_proj_gmm") else ("gate_proj", "up_proj")
 
+    def _ensure_packed_gate_up(self, gate_attr: str, up_attr: str, dtype: torch.dtype):
+        g_w = getattr(self, gate_attr)
+        u_w = getattr(self, up_attr)
+        g_b = getattr(self, f"{gate_attr}_bias", None)
+        u_b = getattr(self, f"{up_attr}_bias", None)
+        if (
+            g_w.requires_grad
+            or u_w.requires_grad
+            or self._lowp is not None
+            or gate_attr in self._expert_lora_attrs
+            or up_attr in self._expert_lora_attrs
+            or self.fp32_experts
+            or g_w.dtype != dtype
+            or u_w.dtype != dtype
+        ):
+            return None, None
+        packed_w = getattr(self, "_packed_gate_up_w", None)
+        if packed_w is None or packed_w.device != g_w.device or packed_w.dtype != dtype:
+            m = g_w.shape[-1]
+            packed_w = torch.cat([g_w.data, u_w.data], dim=-1).contiguous()
+            g_w.data = packed_w[..., :m]
+            u_w.data = packed_w[..., m:]
+            self._packed_gate_up_w = packed_w
+            if g_b is not None and u_b is not None and not g_b.requires_grad and not u_b.requires_grad:
+                packed_b = torch.cat([g_b.data, u_b.data], dim=-1).contiguous()
+                g_b.data = packed_b[..., :m]
+                u_b.data = packed_b[..., m:]
+                self._packed_gate_up_b = packed_b
+            else:
+                self._packed_gate_up_b = None
+        return self._packed_gate_up_w, getattr(self, "_packed_gate_up_b", None)
+
     def _grouped_expert_ffn(
         self,
         sorted_tokens: torch.Tensor,
@@ -143,18 +176,33 @@ class EPGptOssMoELayer(EPMoELayerBase):
         sorted_expert_ids: torch.Tensor,
         output_dtype: torch.dtype,
     ) -> torch.Tensor:
-        """Three grouped GEMM calls (gate, up, down) with de-interleaved weights, each plus its expert bias."""
+        """Packed [gate|up] grouped GEMM + _gptoss_glu.packed + down_proj (1 GEMM fwd + 1 GEMM bwd for gate+up)."""
         gate_attr, up_attr = self._deinterleaved_gate_up_attrs()
-        gate = self._grouped_proj_with_bias(sorted_tokens, gate_attr, offs, output_dtype, sorted_expert_ids)
-        up = self._grouped_proj_with_bias(sorted_tokens, up_attr, offs, output_dtype, sorted_expert_ids)
-        gated = self._gptoss_glu(gate, up)
+        packed_w, packed_b = self._ensure_packed_gate_up(gate_attr, up_attr, sorted_tokens.dtype)
+        if packed_w is not None and _can_triton_grouped_mm(sorted_tokens, packed_w, offs):
+            gate_up = grouped_mm(sorted_tokens, packed_w, offs=offs, bias=packed_b)
+            gated = self._gptoss_glu.packed(gate_up)
+        else:
+            gate = self._grouped_proj_with_bias(sorted_tokens, gate_attr, offs, output_dtype, sorted_expert_ids)
+            up = self._grouped_proj_with_bias(sorted_tokens, up_attr, offs, output_dtype, sorted_expert_ids)
+            gated = self._gptoss_glu(gate, up)
         return self._grouped_proj_with_bias(gated.to(output_dtype), "down_proj", offs, output_dtype, sorted_expert_ids)
 
     def _grouped_proj_with_bias(
         self, x: torch.Tensor, weight_attr: str, offs: torch.Tensor, out_dtype: torch.dtype, eids: torch.Tensor
     ) -> torch.Tensor:
-        out = self._expert_proj(x, weight_attr, offs, out_dtype)
         bias = getattr(self, f"{weight_attr}_bias", None)
+        if (
+            bias is not None
+            and not bias.requires_grad
+            and self._lowp is None
+            and weight_attr not in self._expert_lora_attrs
+            and not self.fp32_experts
+        ):
+            w = getattr(self, weight_attr)
+            if w.dtype == x.dtype and bias.dtype == x.dtype and _can_triton_grouped_mm(x, w, offs):
+                return grouped_mm(x, w, offs=offs, bias=bias)
+        out = self._expert_proj(x, weight_attr, offs, out_dtype)
         # MoEExpertBiasGather's backward is an atomic-free GEMM: index_add's value, no bf16 atomic.
         return out if bias is None else out + MoEExpertBiasGather.apply(bias, eids)
 

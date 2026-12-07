@@ -105,6 +105,8 @@ def _flash_build_imports(attn_impl: str) -> bool:
 def preferred_flash_impl(*, allow_fa4: bool = True) -> str:
     """By GPU architecture alone; whether its build imports is each caller's own probe."""
     if allow_fa4 and is_blackwell_gpu():
+        if torch.cuda.is_available() and torch.cuda.get_device_capability()[0] >= 12:
+            return "flash_attention_2"
         return "flash_attention_4"
     if is_hopper_gpu():
         return "flash_attention_3"

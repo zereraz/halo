@@ -49,6 +49,8 @@ from halo.models.introspection.context_window import bounded_row_length
 from halo.models.introspection.unwrapping import find_peft_model, unwrap_framework_wrappers
 from halo.models.moe.config_fields import resolve_active_router_aux_loss_coef
 from halo.models.moe.router_logits import mark_router_logits_forced_off
+from halo.kernels.seq_chunked_ce import install_seq_chunked_gptoss_head
+from halo.models.peft_lora_fused import install_fused_lora_linear
 from halo.optimizers.registry import (
     NAMED_OPTIMIZER_BUILDERS,
     optim_name,
@@ -393,6 +395,11 @@ class DistributedTrainerMixin(
             if self._find_cp_wrapper() is not None:
                 apply_cp_adapter_trainability(peft_model)
             verify_adapters_trainable(peft_model)
+            if config.world_size == 1:
+                install_fused_lora_linear()
+                install_seq_chunked_gptoss_head()
+            from halo.models.peft_lora_fused import install_gptoss_packed_qkv_lora
+            install_gptoss_packed_qkv_lora()
         self._disable_inert_router_logits()
         reject_unreachable_mtp_term(
             self._top_level_model(),
