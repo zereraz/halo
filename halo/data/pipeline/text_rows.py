@@ -1,9 +1,12 @@
 """Text row processors: the per-row chat render and tokenization a coordinated map runs over a text corpus."""
 
 import functools
+import os
 from collections.abc import Callable
 from typing import Any
 
+import pyarrow as pa
+from datasets import Dataset
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -18,6 +21,7 @@ from halo.data.conversation import (
     reject_image_content,
     resolve_json_value,
 )
+from halo.data.pipeline.coordinated_map import fork_ipc_arrow_shards
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.models.introspection.context_window import is_bounded_length
 
@@ -233,3 +237,66 @@ def build_batched_text_row_processor(
         return {"input_ids": input_ids}
 
     return process_batch
+
+
+def tokenize_text_dataset_forked(
+    dataset: Dataset,
+    tokenizer: PreTrainedTokenizer,
+    max_length: int,
+    num_proc: int,
+    text_field: str = "text",
+    append_eos: bool = True,
+    truncate: bool = True,
+    include_attention_mask: bool = True,
+) -> Dataset:
+    """Zero-pickle COW-forked raw-text tokenization into anonymous RAM Arrow IPC shards."""
+    fields = [pa.field("input_ids", pa.list_(pa.int32()))]
+    if include_attention_mask:
+        fields.append(pa.field("attention_mask", pa.list_(pa.int32())))
+    schema = pa.schema(fields)
+    if text_field not in dataset.column_names or len(dataset) == 0:
+        from datasets.table import InMemoryTable
+
+        return Dataset(InMemoryTable(pa.Table.from_pydict({f.name: [] for f in fields}, schema=schema)), fingerprint="empty00000000000")
+
+    eos_id = tokenizer.eos_token_id
+    add_eos = append_eos and eos_id is not None
+    cap = (max_length - 1 if add_eos else max_length) if truncate else None
+    fast_tok = tokenizer._tokenizer
+    text_col = dataset.data.column(text_field)
+    n_rows = len(text_col)
+    w_count = max(1, min(num_proc, n_rows))
+    os.environ["TOKENIZERS_PARALLELISM"] = "false"
+
+    def _write_tokenized_shard(w: int, sink: pa.BufferOutputStream) -> None:
+        s = (w * n_rows) // w_count
+        e = ((w + 1) * n_rows) // w_count
+        with pa.ipc.new_file(sink, schema) as writer:
+            for b in range(s, e, 1024):
+                raw_texts = text_col.slice(b, min(1024, e - b)).to_pylist()
+                valid = [t for t in raw_texts if isinstance(t, str) and t]
+                if not valid:
+                    continue
+                out: list[list[int]] = []
+                if cap is None and add_eos:
+                    for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
+                        ids = enc_item.ids
+                        ids.append(eos_id)
+                        out.append(ids)
+                else:
+                    for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
+                        ids = enc_item.ids
+                        if cap is not None and len(ids) > cap:
+                            ids = ids[:cap]
+                        if add_eos:
+                            ids.append(eos_id)
+                        if ids:
+                            out.append(ids)
+                if out:
+                    arrays = [pa.array(out, type=pa.list_(pa.int32()))]
+                    if include_attention_mask:
+                        arrays.append(pa.array([[1] * len(x) for x in out], type=pa.list_(pa.int32())))
+                    writer.write_batch(pa.record_batch(arrays, schema=schema))
+
+    fp_seed = f"tok|{getattr(dataset, '_fingerprint', '')}|{max_length}|{text_field}|{add_eos}|{cap}|{include_attention_mask}"
+    return fork_ipc_arrow_shards(w_count, _write_tokenized_shard, fp_seed)

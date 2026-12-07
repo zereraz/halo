@@ -3,12 +3,19 @@ deterministic cache file and the others load it back. Set ``HF_DATASETS_CACHE`` 
 
 import contextlib
 import functools
+import gc
+import hashlib
 import inspect
 import logging
+import mmap
 import os
 import shutil
+import sys
+import tempfile
+import traceback
 import types
 import uuid
+import warnings
 from collections.abc import Callable
 from typing import Any
 
@@ -18,6 +25,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 from datasets import Dataset, DatasetDict, load_from_disk
 from datasets import fingerprint as hf_fingerprint
+from datasets.table import InMemoryTable
 from multiprocess.reduction import ForkingPickler
 from trl.data_utils import _pack_bfd, _pack_wrapped
 
@@ -356,6 +364,82 @@ def scratch_dataset_maps(staging_dir: str):
             logger.warning(f"Could not remove the dataset-preparation staging directory {staging_dir}: {exc}")
 
 
+def in_scratch_dataset_maps() -> bool:
+    """True inside :func:`scratch_dataset_maps`, where a single process runs and intermediate cache files are discarded."""
+    return _scratch_cache_dir is not None
+
+
+def _make_ipc_fd(idx: int) -> int:
+    if hasattr(os, "memfd_create"):
+        return os.memfd_create(f"halo_ipc_{idx}", 0)
+    tmp = tempfile.TemporaryFile()
+    fd = os.dup(tmp.fileno())
+    tmp.close()
+    return fd
+
+
+def _read_ipc_fd_table(fd: int) -> pa.Table:
+    try:
+        size = os.fstat(fd).st_size
+        mm = mmap.mmap(fd, size, access=mmap.ACCESS_READ)
+        with pa.ipc.open_file(pa.py_buffer(mm)) as reader:
+            return reader.read_all()
+    finally:
+        os.close(fd)
+
+
+def fork_ipc_arrow_shards(
+    num_shards: int,
+    write_shard_fn: Callable[[int, pa.BufferOutputStream], None],
+    fingerprint_seed: str,
+) -> Dataset:
+    """Run ``write_shard_fn(shard_idx, sink)`` across COW-forked workers into anonymous RAM IPC files and mmap back."""
+    fds = [_make_ipc_fd(w) for w in range(num_shards)]
+    pids: list[int] = []
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=DeprecationWarning)
+        for w in range(num_shards):
+            pid = os.fork()
+            if pid == 0:
+                gc.disable()
+                my_fd = fds[w]
+                for idx, other_fd in enumerate(fds):
+                    if idx != w:
+                        os.close(other_fd)
+                exit_code = 0
+                try:
+                    sink = pa.BufferOutputStream()
+                    write_shard_fn(w, sink)
+                    view = memoryview(sink.getvalue())
+                    pos = 0
+                    while pos < len(view):
+                        pos += os.write(my_fd, view[pos:])
+                except BaseException:
+                    traceback.print_exc(file=sys.stderr)
+                    sys.stderr.flush()
+                    exit_code = 1
+                finally:
+                    os.close(my_fd)
+                    os._exit(exit_code)
+            pids.append(pid)
+
+    failed_status = 0
+    for pid in pids:
+        _, status = os.waitpid(pid, 0)
+        if status != 0 and failed_status == 0:
+            failed_status = status
+    if failed_status != 0:
+        for fd in fds:
+            os.close(fd)
+        raise RuntimeError(f"Forked dataset worker exited with status {failed_status}")
+
+    tables = [_read_ipc_fd_table(fd) for fd in fds]
+    non_empty = [t for t in tables if t.num_rows > 0]
+    merged = pa.concat_tables(non_empty) if non_empty else tables[0]
+    fp = hashlib.md5(fingerprint_seed.encode()).hexdigest()[:16]
+    return Dataset(InMemoryTable(merged), fingerprint=fp)
+
+
 def coordinated_dataset_transform(
     dataset: Dataset,
     transform: Callable[[], Dataset],
@@ -447,25 +531,46 @@ def coordinated_pack(
     # Wrapped rows once packed without ``seq_lengths``: a distinct name never serves those.
     cache_strategy = "wrapped_documents" if strategy == "wrapped" else strategy
     cache_file_name = packed_cache_file_name(documents, cache_strategy, seq_length, split)
-    # Workers split the map's input contiguously at any boundary, so its rows are the batches, never the documents.
-    batch_starts = Dataset.from_dict({"batch_start": list(range(0, len(dataset), _PACK_BATCH_ROWS))})
-    num_proc = max(1, min(num_proc, len(batch_starts)))  # no idle worker, and no datasets warning about one
-    pack = functools.partial(
-        _pack_batches, rows=documents.with_format("arrow"), seq_length=seq_length, strategy=strategy
-    )
-    if _maps_in_workers(num_proc):
-        pack = _PickledOnceCallable(pack, None, cache_file_name)
-
-    def pack_rows(**operation_kwargs) -> Dataset:
-        if not len(dataset):  # inside the work, so a rank's empty shard raises on every rank
+    if in_scratch_dataset_maps() and _maps_in_workers(num_proc) and hasattr(os, "fork"):
+        if not len(dataset):
             raise ValueError(f"Cannot pack the {split} split: it has no rows.")
-        return batch_starts.with_format("arrow").map(
-            pack, batched=True, batch_size=1, remove_columns=["batch_start"], desc=operation_name, **operation_kwargs
-        )
+        arrow_table = documents.data.table
+        n_rows = len(arrow_table)
+        starts = list(range(0, n_rows, _PACK_BATCH_ROWS))
+        w_count = max(1, min(num_proc, len(starts)))
+        packer = _TRL_PACKERS[strategy]
 
-    packed = coordinated_dataset_operation(
-        pack_rows, dataset=dataset, operation_name=operation_name, num_proc=num_proc, cache_file_name=cache_file_name
-    )
+        def _write_packed_shard(w: int, sink: pa.BufferOutputStream) -> None:
+            s_idx = (w * len(starts)) // w_count
+            e_idx = ((w + 1) * len(starts)) // w_count
+            packed_tbl = pa.concat_tables(
+                [packer(arrow_table.slice(st, min(_PACK_BATCH_ROWS, n_rows - st)), seq_length) for st in starts[s_idx:e_idx]]
+            )
+            with pa.ipc.new_file(sink, packed_tbl.schema) as writer:
+                writer.write_table(packed_tbl)
+
+        packed = fork_ipc_arrow_shards(w_count, _write_packed_shard, f"pack|{cache_file_name}")
+        stamp_cache_key(packed, cache_file_name)
+    else:
+        # Workers split the map's input contiguously at any boundary, so its rows are the batches, never the documents.
+        batch_starts = Dataset.from_dict({"batch_start": list(range(0, len(dataset), _PACK_BATCH_ROWS))})
+        num_proc = max(1, min(num_proc, len(batch_starts)))  # no idle worker, and no datasets warning about one
+        pack = functools.partial(
+            _pack_batches, rows=documents.with_format("arrow"), seq_length=seq_length, strategy=strategy
+        )
+        if _maps_in_workers(num_proc):
+            pack = _PickledOnceCallable(pack, None, cache_file_name)
+
+        def pack_rows(**operation_kwargs) -> Dataset:
+            if not len(dataset):  # inside the work, so a rank's empty shard raises on every rank
+                raise ValueError(f"Cannot pack the {split} split: it has no rows.")
+            return batch_starts.with_format("arrow").map(
+                pack, batched=True, batch_size=1, remove_columns=["batch_start"], desc=operation_name, **operation_kwargs
+            )
+
+        packed = coordinated_dataset_operation(
+            pack_rows, dataset=dataset, operation_name=operation_name, num_proc=num_proc, cache_file_name=cache_file_name
+        )
     # TRL's own restore: the input's format, its format columns joined by the ones the packer added.
     source_format = documents.format
     added = [name for name in packed.column_names if name not in documents.column_names]

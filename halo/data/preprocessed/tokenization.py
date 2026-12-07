@@ -2,6 +2,7 @@
 
 import functools
 import logging
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -21,13 +22,19 @@ from halo.data.completion_spans import (
     resolve_span_bounds,
 )
 from halo.data.conversation import TEMPLATE_COLUMN_KNOBS, reject_unsupported_media_parts, resolve_json_value
-from halo.data.pipeline.coordinated_map import coordinated_filter, coordinated_map, resolve_map_num_proc
+from halo.data.pipeline.coordinated_map import (
+    coordinated_filter,
+    coordinated_map,
+    in_scratch_dataset_maps,
+    resolve_map_num_proc,
+)
 from halo.data.pipeline.rejected_rows import is_valid_example, report_rejected_rows
 from halo.data.pipeline.text_rows import (
     build_batched_text_row_processor,
     build_chat_row_processor,
     build_text_row_processor,
     text_render_kwargs,
+    tokenize_text_dataset_forked,
 )
 from halo.data.pipeline.vlm_rows import build_vlm_history
 from halo.data.preprocessed.metadata import PreprocessingConfig
@@ -238,23 +245,44 @@ def tokenize_dataset(
     logger.info(f"Tokenizing {split_name} split ({len(dataset)} examples)...")
     original_len = len(dataset)
     if config.mode == "text":
+        num_proc = resolve_map_num_proc(config.num_proc)
+        include_mask = not config.pack_sequences
+        use_fork_fast = (
+            in_scratch_dataset_maps()
+            and num_proc is not None
+            and num_proc > 1
+            and hasattr(os, "fork")
+            and bool(getattr(tokenizer, "is_fast", False) and hasattr(tokenizer, "_tokenizer"))
+        )
         # Packing drops attention_mask immediately and tokenization digests input_ids only, so skip building it when packing.
-        tokenized = coordinated_map(
-            dataset,
-            build_batched_text_row_processor(
+        if use_fork_fast:
+            tokenized = tokenize_text_dataset_forked(
+                dataset=dataset,
                 tokenizer=tokenizer,
                 max_length=config.max_length,
+                num_proc=num_proc,
                 text_field=config.text_field,
                 append_eos=config.append_eos,
                 truncate=not config.pack_sequences,
-                include_attention_mask=not config.pack_sequences,
-            ),
-            desc=f"tokenizing {split_name}",
-            num_proc=resolve_map_num_proc(config.num_proc),
-            remove_columns=list(dataset.column_names),
-            batched=True,
-            batch_size=1024,
-        )
+                include_attention_mask=include_mask,
+            )
+        else:
+            tokenized = coordinated_map(
+                dataset,
+                build_batched_text_row_processor(
+                    tokenizer=tokenizer,
+                    max_length=config.max_length,
+                    text_field=config.text_field,
+                    append_eos=config.append_eos,
+                    truncate=not config.pack_sequences,
+                    include_attention_mask=include_mask,
+                ),
+                desc=f"tokenizing {split_name}",
+                num_proc=num_proc,
+                remove_columns=list(dataset.column_names),
+                batched=True,
+                batch_size=1024,
+            )
         filtered_len = len(tokenized)
         if original_len > 0 and filtered_len == 0:
             raise ValueError(
