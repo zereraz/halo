@@ -111,6 +111,27 @@ class GradientClippingMixin:
             "Tensor-parallel", self._sync_tp_replicated_grads, defer_to_optimizer=False
         )
 
+    def _install_dp_deferred_clip(self) -> None:
+        """Single-GPU / plain-DP clip that defers grad scaling into AdamWBF16, avoiding the _foreach_mul_ pass."""
+        base_clip = self.accelerator.clip_grad_norm_
+
+        def dp_deferred_clip_grad_norm_(parameters, max_norm, norm_type=2) -> torch.Tensor:
+            if norm_type != 2:
+                return base_clip(parameters, max_norm, norm_type)
+            params = trainable_clip_params(parameters)
+            if not params:
+                return torch.tensor(0.0, device=current_device())
+            deferred = self._grad_scale_deferring_optimizer(params)
+            if deferred is None:
+                return base_clip(params, max_norm, norm_type)
+            shards = local_grad_shards(params)
+            global_norm = local_grad_norm_sq(shards, device=current_device()).sqrt()
+            if is_clipping_enabled(max_norm):
+                deferred.defer_grad_scale(clip_coefficient(float(max_norm), global_norm))
+            return global_norm
+
+        self.accelerator.clip_grad_norm_ = dp_deferred_clip_grad_norm_
+
     def _install_qlora_clip(self) -> None:
         """Run the QLoRA DP average, a post-backward sweep, ahead of the norm, so every rank clips by the
         same coefficient instead of its own local one."""

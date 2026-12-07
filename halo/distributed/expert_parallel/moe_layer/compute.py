@@ -7,6 +7,7 @@ from collections.abc import Callable
 
 import torch
 import torch.nn as nn
+from halo.kernels.grouped_mm import _can_triton_grouped_mm, fused_expert_lora_grouped_mm
 from transformers.activations import ACT2FN
 
 from halo.distributed.expert_parallel.config import EPConfig
@@ -298,6 +299,18 @@ class EPExpertComputeMixin:
         self, x: torch.Tensor, weight_attr: str, offs: torch.Tensor, out_dtype: torch.dtype
     ) -> torch.Tensor:
         """Grouped-GEMM expert projection ``x @ W[weight_attr]``, plus the LoRA delta where it is adapted."""
+        if (
+            self._expert_adapters_enabled
+            and weight_attr in self._expert_lora_attrs
+            and self._lowp is None
+            and hasattr(self, weight_attr)
+        ):
+            w = getattr(self, weight_attr)
+            if not w.requires_grad and x.shape[0] >= 16384 and w.dtype == out_dtype and x.dtype == out_dtype and _can_triton_grouped_mm(x, w, offs):
+                lora_a = getattr(self, f"{weight_attr}_lora_A").to(out_dtype)
+                lora_b = getattr(self, f"{weight_attr}_lora_B").to(out_dtype)
+                x_drop = x if (isinstance(self.expert_lora_dropout, nn.Identity) or getattr(self.expert_lora_dropout, "p", 0.0) == 0.0) else self.expert_lora_dropout(x)
+                return fused_expert_lora_grouped_mm(x, x_drop, w, lora_a, lora_b, offs, self.expert_lora_scaling)
         out = self._expert_base_proj(x, weight_attr, offs, out_dtype)
         if self._expert_adapters_enabled and weight_attr in self._expert_lora_attrs:
             # Adapters stay bf16 under lowp: block-scaling along rank r is unrepresentable (r < block size).

@@ -156,6 +156,93 @@ def _scan_documents(layout: _RowLayout, hidden_states, dt, A, B, C, **scan_argum
     return torch.cat(outputs).reshape(hidden_states.shape)
 
 
+
+import os as _os
+
+try:
+    from fla.ops.simple_gla import chunk_simple_gla as _fla_chunk_simple_gla
+except Exception:  # noqa: BLE001
+    _fla_chunk_simple_gla = None
+
+
+def _resolve_cu_seqlens(seq_idx: torch.Tensor) -> torch.Tensor:
+    layout = _row_layout(seq_idx)
+    lengths = [length for row in layout.lengths_per_row for length in row]
+    cu = [0]
+    acc = 0
+    for l in lengths:
+        acc += l
+        cu.append(acc)
+    return torch.tensor(cu, dtype=torch.int32, device=seq_idx.device)
+
+
+_row_cu_seqlens = TensorMemo(_resolve_cu_seqlens)
+
+
+def _fla_mamba2_scan(
+    hidden_states,
+    dt,
+    A,
+    B,
+    C,
+    D,
+    dt_bias,
+    initial_states,
+    dt_softplus,
+    dt_limit,
+    return_final_states,
+    seq_idx=None,
+):
+    """Fused Triton Mamba-2 SSD chunk scan via fla.ops.simple_gla.chunk_simple_gla.
+
+    Mathematically identical to _grouped_chunk_scan (scalar log-decay g = A * dt, v = x * dt, k = B, q = C,
+    plus D * x residual), with native packed-document cu_seqlens support and zero 5D [B, C, L, L, H] allocation.
+    """
+    batch, length, heads, head_dim = hidden_states.shape
+    groups = B.shape[2]
+    heads_per_group = heads // groups
+
+    dt_val = dt + dt_bias.to(dt.dtype)
+    if dt_softplus:
+        dt_val = F.softplus(dt_val)
+    dt_val = torch.clamp(dt_val, min=dt_limit[0], max=dt_limit[1]).float()
+
+    g = A.float() * dt_val  # [B, T, H] fp32
+    v = (hidden_states.float() * dt_val.unsqueeze(-1)).to(hidden_states.dtype)
+    q = C.repeat_interleave(heads_per_group, dim=2).to(hidden_states.dtype)
+    k = B.repeat_interleave(heads_per_group, dim=2).to(hidden_states.dtype)
+
+    cu_seqlens = None
+    if seq_idx is not None:
+        layout = _row_layout(seq_idx)
+        if sum(map(len, layout.lengths_per_row)) > batch:
+            if initial_states is not None or return_final_states:
+                raise ValueError(
+                    "A row holding several documents has no one state to carry through a cache; seq_idx marks "
+                    "training rows, which take none."
+                )
+            cu_seqlens = _row_cu_seqlens(seq_idx)
+            q = q.reshape(1, batch * length, heads, -1)
+            k = k.reshape(1, batch * length, heads, -1)
+            v = v.reshape(1, batch * length, heads, head_dim)
+            g = g.reshape(1, batch * length, heads)
+
+    out, final_state = _fla_chunk_simple_gla(
+        q=q,
+        k=k,
+        v=v,
+        g=g,
+        scale=1.0,
+        initial_state=initial_states,
+        output_final_state=return_final_states,
+        cu_seqlens=cu_seqlens,
+    )
+    if cu_seqlens is not None:
+        out = out.reshape(batch, length, heads, head_dim)
+    out = out.float() + D.float()[None, None, :, None] * hidden_states.float()
+    return (out, final_state) if return_final_states else out
+
+
 @functools.wraps(nemotron_modeling.mamba2_chunk_scan)
 def _document_chunk_scan(
     hidden_states,
@@ -181,6 +268,26 @@ def _document_chunk_scan(
         "dt_softplus": dt_softplus,
         "dt_limit": dt_limit,
     }
+    if (
+        _fla_chunk_simple_gla is not None
+        and hidden_states.is_cuda
+        and _os.environ.get("HALO_NEMOTRON_FLA_MAMBA", "1") != "0"
+    ):
+        with torch.autocast(hidden_states.device.type, enabled=False):
+            return _fla_mamba2_scan(
+                hidden_states,
+                dt,
+                A,
+                B,
+                C,
+                D,
+                dt_bias,
+                initial_states,
+                dt_softplus,
+                dt_limit,
+                return_final_states,
+                seq_idx=seq_idx,
+            )
     with torch.autocast(hidden_states.device.type, enabled=False):
         layout = None if seq_idx is None else _row_layout(seq_idx)
         if layout is not None and sum(map(len, layout.lengths_per_row)) > hidden_states.shape[0]:

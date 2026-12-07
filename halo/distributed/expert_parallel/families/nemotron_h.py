@@ -12,6 +12,55 @@ from halo.distributed.expert_parallel.moe_layer.shared_experts_layer import EPGr
 from halo.models.moe.family_specs import NEMOTRON_H
 
 
+
+import os as _os
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _relu2_fwd_kernel(x_ptr, y_ptr, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    mask = offs < n_elements
+    x = tl.load(x_ptr + offs, mask=mask, other=0.0).to(tl.float32)
+    r = tl.maximum(x, 0.0)
+    tl.store(y_ptr + offs, r * r, mask=mask)
+
+
+@triton.jit
+def _relu2_bwd_kernel(dy_ptr, x_ptr, dx_ptr, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    mask = offs < n_elements
+    x = tl.load(x_ptr + offs, mask=mask, other=0.0).to(tl.float32)
+    dy = tl.load(dy_ptr + offs, mask=mask, other=0.0).to(tl.float32)
+    r = tl.maximum(x, 0.0)
+    tl.store(dx_ptr + offs, 2.0 * r * dy, mask=mask)
+
+
+class _TritonRelu2(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor) -> torch.Tensor:
+        x_c = x.contiguous()
+        y = torch.empty_like(x_c)
+        n = x_c.numel()
+        if n > 0:
+            _relu2_fwd_kernel[(triton.cdiv(n, 1024),)](x_c, y, n, BLOCK=1024)
+        ctx.save_for_backward(x_c)
+        return y
+
+    @staticmethod
+    def backward(ctx, dy: torch.Tensor) -> torch.Tensor:
+        (x_c,) = ctx.saved_tensors
+        dy_c = dy.contiguous()
+        dx = torch.empty_like(x_c)
+        n = x_c.numel()
+        if n > 0:
+            _relu2_bwd_kernel[(triton.cdiv(n, 1024),)](dy_c, x_c, dx, n, BLOCK=1024)
+        return dx
+
+
 class EPNemotronHMoELayer(EPGroupLimitedMoELayerBase):
     """EP layer for ``NemotronHMoE``. Routing reads the hidden state, while ``fc1_latent_proj`` and
     ``fc2_latent_proj`` stay replicated around the dispatch, so the wire and the experts run at the latent's width. The
@@ -43,7 +92,9 @@ class EPNemotronHMoELayer(EPGroupLimitedMoELayerBase):
         self.down_proj = nn.Parameter(down.transpose(1, 2).contiguous())
 
     def _expert_activation(self, tokens: torch.Tensor) -> torch.Tensor:
-        """Autocast off: its relu2 squares, which autocast returns in fp32, and ``grouped_mm`` casts nothing back."""
+        """Single-pass Triton fused ReLU^2 on CUDA (exact match to relu(x)^2, halving HBM passes)."""
+        if tokens.is_cuda and _os.environ.get("HALO_NEMOTRON_TRITON_RELU2", "1") != "0":
+            return _TritonRelu2.apply(tokens)
         with torch.amp.autocast("cuda", enabled=False):
             return self.act_fn(tokens)
 
