@@ -1401,6 +1401,7 @@ def _l2_clip_fwd_kernel(
     clip = tl.minimum(1.0, threshold / (norm + 1e-6))
     out = v * clip
     if HAS_LOG_SCALE:
+        out = out.to(y_ptr.dtype.element_ty).to(tl.float32)
         pos = tl.load(pos_ptr + b * stride_pb + s * stride_ps).to(tl.float32)
         ratio = tl.maximum(1.0, (pos + 1.0) / log_n_floor)
         tau = 1.0 + log_alpha * tl.log(ratio)
@@ -1524,7 +1525,7 @@ class _FusedL2ClipFn(torch.autograd.Function):
 
 def _l2_clip_forward(upstream):
     def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
-        if hidden_states.is_cuda and hidden_states.ndim == 4 and hidden_states.stride(-1) == 1:
+        if hidden_states.is_cuda and hidden_states.ndim == 4 and hidden_states.stride(-1) == 1 and hidden_states.shape[0] * hidden_states.shape[1] > 1024:
             return _FusedL2ClipFn.apply(hidden_states, None, None, float(self.threshold), 0.0, 1.0)
         return upstream(self, hidden_states)
 
@@ -1537,6 +1538,7 @@ def _scaled_l2_clip_forward(upstream):
             hidden_states.is_cuda
             and hidden_states.ndim == 4
             and hidden_states.stride(-1) == 1
+            and hidden_states.shape[0] * hidden_states.shape[1] > 1024
             and not self.scale.requires_grad
         ):
             return _FusedL2ClipFn.apply(hidden_states, self.scale, None, float(self.threshold), 0.0, 1.0)
@@ -1551,6 +1553,7 @@ def _log_scaled_l2_clip_forward(upstream):
             hidden_states.is_cuda
             and hidden_states.ndim == 4
             and hidden_states.stride(-1) == 1
+            and hidden_states.shape[0] * hidden_states.shape[1] > 1024
             and not self.scale.requires_grad
         ):
             return _FusedL2ClipFn.apply(
