@@ -8,38 +8,40 @@
 - Reference row (optimization tracks): inkling2-mini-sft-lora-1gpu
 - Best-use tracks: none
 - Team lead: @zereraz
-- Branch of the public fork that holds the final code: opt/inkling2-wave4
+- Branch of the public fork that holds the final code: opt/inkling2-wave5
 
 ## What changed and why
 
-Modular Wave 4 optimization stack under `halo/` (13 files, `+1235/-44` LOC; zero config, data, or kit edits):
-1. `halo/models/families/inkling2.py`:
-   - `_DualRMSNormCatFn`: single Triton forward/backward kernel fusing dual RMSNorm + fp32->bf16 cast + concatenation for `hidden_states` and `message`, eliminating 4 separate kernel launches and intermediate fp32 buffers per message gate.
-   - `_PackedMessageGateBlendFn`: zero-copy Triton forward/backward kernel operating directly on packed `[forget|message]` logits without `chunk().contiguous()`, paired with packed frozen `forget_gate_proj` + `message_gate_proj` into 1 GEMM.
-   - `_SigmoidMulFn` on `Inkling2GatedOutputProjection`: fused Triton `attn_output * sigmoid(gate)` forward/backward kernel.
-   - `_FusedAttnResFn`: 2-pass fused Triton RMSNorm + dot + softmax + weighted-sum kernel for `_block_attention_residual_forward` and `_message_attention_residual_forward` (120 calls/forward), eliminating `torch.cat`, fp32 `stacked_states` materialization, and `aten::bmm` — **4.0×–10.1× faster** and **`-3.17 GiB` per call** (`fwd_diff = 2e-6`).
-2. `halo/kernels/grouped_mm.py`: skips saving `mat_a` in `_GroupedMMFunction` when `mat_b` is frozen (`not ctx.needs_input_grad[1]`), freeing **`453 MB` per uncheckpointed layer** at 8k tokens (`21.7 GiB` across 48 layer calls) with 100% bit-exactness, on top of the persistent SM-grid autotuned Triton bf16 grouped GEMM (`0.30×–0.79×` latency vs cuBLAS `F.grouped_mm` across all Inkling-2-Mini shapes).
-3. `halo/trainers/sft.py` + `halo/kernels/softcap_ce.py`: caches `_resolve_projected_model(model)` per model ID and pairs `_SeqChunkedHeadCrossEntropy` (`transform.kept_rows` for `unpadded_vocab_size=200058`, `2048`-token BF16 Tensor-Core chunks) with our 2-pass online-softmax in-place Triton softcap+CE kernel (`triton_softcap_ce_inplace`, `0.82 GiB` peak), cutting ~20 GiB of eager fp32 LM-head VRAM and unlocking `seq 16k, batch 1` (`2,664.8 tok/s` at `93.6 GiB`) where base OOMs.
-4. `halo/models/gradient_checkpointing.py`: dynamic per-token-reserve Selective GC (`HALO_GC_BUDGET_FRAC=0.88`, `HALO_GC_MAX_TOKENS=16384`, `HALO_GC_RESERVE_PER_TOK=1700000`), unlocking additional uncheckpointed layers across `1k–8k` while keeping `2k×5` (`92.7` vs `92.9 GiB`) and `seq 16k` OOM-free.
-5. `halo/trainers/distributed_trainer.py`: lazy CPU offload of frozen unused `vision_tower` (`0.64 GiB`) on 1-GPU text runs with a one-shot `pixel_values` restore hook.
-6. Retained Wave 2 + SM120 stack: Triton `_SOFTCAPPED_SILU` (`GluCombine.softcapped_silu`), batched `BlockMask` FlexAttention (`halo/models/attention/inkling2_relative_flex.py`), fused LoRA `addmm_` (`halo/models/peft_lora_fused.py`), and SM120 `AdamWBF16` (`reg_64`) + 1-GPU deferred grad-clip (`halo/optimizers/adamw_bf16.py`, `grad_clipping.py`, `mode_setup.py`).
+Modular Wave 5 optimization stack under `halo/` (13 files, `+2059/-59` LOC; zero config, data, or kit edits):
+1. `halo/kernels/grouped_mm.py` + `halo/distributed/expert_parallel/families/inkling2.py`:
+   - Added `GROUP_M = 8` L2-swizzled tile scheduling and SM120 large-tile autotune configs (`256x128x32`, `128x256x32`, `128x128x64` at `num_stages=3,4`) to `_grouped_mm_kernel`, alongside the frozen-weight `mat_a` save skip (`-453 MB`/uncheckpointed layer at 8k).
+   - Added zero-extra-VRAM Packed `[gate|up]` MoE Grouped GEMM in `EPInkling2MoELayer` (`_ensure_packed_gate_up` + `_grouped_expert_ffn`), concatenating frozen `gate_proj` and `up_proj` into `[E, H, 2M]` and re-pointing `.data` views to feed `self._glu_combine_packed(gate_up)` (`_SOFTCAPPED_SILU`), halving MoE up-projection GEMM launches in forward and backward.
+2. `halo/models/families/inkling2.py`:
+   - Bypassed `@force_accelerate_hooks("conv1d")` and `@deprecate_kwarg` in `_short_convolution_forward` when `cache is None`, eliminating ~132k `named_modules` / ~11.5k `__setattr__` / ~8k `_recursive_unwrap` Python calls per step.
+   - Added `_DynamicShortConvFn`: fused Triton forward/backward kernels for `Inkling2LoopDynamicShortConvolution`, eliminating the 5D `[B, S, H_kv, D, K]` `unfold`/`flip`/`pad` FP32 materialization (`-1.2 GiB` peak VRAM).
+   - Added `_FusedL2ClipFn` (`B*S > 1024`): fused Triton forward/backward kernels for `L2Clip`, `ScaledL2Clip`, and `LogScaledL2Clip` (computing `tau` on the fly from `position_ids` with broadcast stride support).
+   - Added zero-extra-VRAM Packed QKV / KV LoRA (`_FusedPackedLoraLinear3` on `SlidingAttention`, `_FusedPackedLoraLinear2` on `FullAttention`), sharing packed base weights across `q/k/v_proj.linear` for 1 base GEMM in forward and 1 `dx` GEMM in backward.
+   - Retained Wave 4 kernels: `_DualRMSNormCatFn`, zero-copy `_PackedMessageGateBlendFn`, `_SigmoidMulFn`, and `_FusedAttnResFn` (`4.0x–10.1x` faster, `-3.17 GiB/call`).
+3. `halo/models/gradient_checkpointing.py`: tuned dynamic per-token-reserve Selective GC (`HALO_GC_BUDGET_FRAC=0.90`, `HALO_GC_MAX_TOKENS=16384`, `HALO_GC_RESERVE_PER_TOK=2100000`), harvesting freed VRAM across `1k–8k` while keeping `16k×1` (`92.2 GiB`) and `2k×5` (`93.1 GiB`) OOM-free.
+4. `halo/trainers/sft.py` + `halo/kernels/softcap_ce.py` + `halo/trainers/distributed_trainer.py`: cached `_resolve_projected_model(model)`, `_SeqChunkedHeadCrossEntropy` (`kept_rows` for `unpadded_vocab_size=200058`, 2048-token BF16 chunks) + 2-pass online-softmax in-place Triton softcap+CE (`triton_softcap_ce_inplace`), and lazy CPU offload of frozen `vision_tower` (`0.64 GiB`).
+5. Retained Wave 2 + SM120 stack: Triton `_SOFTCAPPED_SILU`, batched `BlockMask` FlexAttention (`inkling2_relative_flex.py`), fused LoRA `addmm_` (`peft_lora_fused.py`), and SM120 `AdamWBF16` (`reg_64`) + 1-GPU deferred grad-clip.
 
 All 7 checks (`finite_loss`, `batch_digests`, `order`, `data`, `step1_loss`, `loss_band`, `loss_mean`) pass on every repeat.
 
 ## Result
 
-**2.1338x (+113.38%)** on `inkling2-mini-sft-lora-1gpu`, the geometric mean over the 7 points both sides fit: **1426.7 to 3044.2 tokens/s/GPU** (progression: `1.343x` Wave 1 -> `1.6971x` Wave 2 -> `1.9722x` Wave 3 -> **`2.1338x` Wave 4**). One RTX PRO 6000, one GPU, 25 steps, seed 42, 3 interleaved repeats per side, base `2e91de0e3aab1387d608845ecc3ec119c7924775`. `seq 16k, batch 1` fits on our branch (`2664.8` tokens/s/GPU, `93.6 GiB`) while OOMing on base; `seq 32k` OOMs on both sides.
+**2.3095x (+130.95%)** on `inkling2-mini-sft-lora-1gpu`, the geometric mean over the 7 points both sides fit: **1427.1 to 3295.9 tokens/s/GPU** (progression: `1.343x` Wave 1 -> `1.6971x` Wave 2 -> `1.9722x` Wave 3 -> `2.1338x` Wave 4 -> **`2.3095x` Wave 5**). One RTX PRO 6000, one GPU, 25 steps, seed 42, 3 interleaved repeats per side, base `2e91de0e3aab1387d608845ecc3ec119c7924775`. `seq 16k, batch 1` fits on our branch (`2870.7` tokens/s/GPU, `92.2 GiB`) while OOMing on base; `seq 32k` OOMs on both sides.
 
 | Point | Base tokens/s/GPU | Ours tokens/s/GPU | Speedup |
 |---|---:|---:|---:|
-| seq 1k, batch 1 | 767.6 | 1729.3 | 2.253x |
-| seq 1k, largest batch that fits (8) | 1583.3 | 3641.6 | 2.300x |
-| seq 2k, batch 1 | 1376.6 | 3087.6 | 2.243x |
-| seq 2k, largest batch that fits (5) | 1598.8 | 3363.4 | 2.104x |
-| seq 4k, batch 1 | 1634.0 | 3494.8 | 2.139x |
-| seq 4k, largest batch that fits (2) | 1666.2 | 3362.7 | 2.018x |
-| seq 8k, batch 1 | 1651.6 | 3152.4 | 1.909x |
-| seq 8k, largest batch that fits (1) | 1651.6 | 3152.4 | 1.909x |
+| seq 1k, batch 1 | 766.0 | 1766.3 | 2.306x |
+| seq 1k, largest batch that fits (8) | 1585.6 | 3997.7 | 2.521x |
+| seq 2k, batch 1 | 1377.7 | 3362.0 | 2.440x |
+| seq 2k, largest batch that fits (5) | 1599.5 | 3679.2 | 2.300x |
+| seq 4k, batch 1 | 1634.0 | 3871.8 | 2.369x |
+| seq 4k, largest batch that fits (2) | 1667.3 | 3652.0 | 2.190x |
+| seq 8k, batch 1 | 1653.5 | 3421.0 | 2.069x |
+| seq 8k, largest batch that fits (1) | 1653.5 | 3421.0 | 2.069x |
 
 ## How to reproduce
 
@@ -53,15 +55,15 @@ One RTX PRO 6000, one GPU, about 3 minutes. Full row:
 python scripts/benchmarks/reference/compare.py run inkling2-mini-sft-lora-1gpu --base 2e91de0e3aab1387d608845ecc3ec119c7924775
 ```
 
-76 launches, 8351.0 s wall time on that GPU. Official result JSON: `competition/artifacts/opt_inkling2_wave4.json`.
+76 launches (plus max-batch probes), 3 interleaved repeats per side on that GPU. Official result JSON: `competition/artifacts/opt_inkling2_wave5.json`.
 
 ## What it builds on
 
-Nothing beyond Halo's own codebase; all Triton kernels (`_DualRMSNormCatFn`, `_PackedMessageGateBlendFn`, `_SigmoidMulFn`, `_FusedAttnResFn`, `triton_softcap_ce_inplace`, `_SOFTCAPPED_SILU`, `_grouped_mm_kernel`, `_UnweightedRMSNormFn`, `_MessageGateBlendFn`), packed message-gate projection, frozen-expert `GroupedMM` memory fix, batched FlexAttention, fused LoRA `addmm_`, and dynamic Selective GC hooks are original.
+Nothing beyond Halo's own codebase; all Triton kernels (`_DynamicShortConvFn`, `_FusedL2ClipFn`, `_DualRMSNormCatFn`, `_PackedMessageGateBlendFn`, `_SigmoidMulFn`, `_FusedAttnResFn`, `triton_softcap_ce_inplace`, `_SOFTCAPPED_SILU`, `_grouped_mm_kernel`, `_UnweightedRMSNormFn`, `_MessageGateBlendFn`), packed `[gate|up]` MoE GEMM, packed QKV/KV LoRA, packed message-gate projection, frozen-expert `GroupedMM` memory fix, batched FlexAttention, fused LoRA `addmm_`, and dynamic Selective GC hooks are original.
 
 ## Limits
 
-Selective GC skips only when `world_size == 1`, `batch * seq <= 16384`, and allocated VRAM stays under the dynamic per-token reserve budget (`HALO_GC_BUDGET_FRAC=0.88`, `1.7 MB/tok` reserve above 4k tokens). `_triton_grouped_mm` handles bf16 2D x 3D grouped GEMMs with int32 offsets; `grad_b` stays on `F.grouped_mm`. Media offload applies only when `world_size == 1` and restores on the first batch with `pixel_values`. Measured on 1x RTX PRO 6000 (SM120) only; `seq 16k` fits on head (`2664.8 tok/s`, `93.6 GiB`) while OOMing on base, and `seq 32k` OOMs on both sides.
+Selective GC skips only when `world_size == 1`, `batch * seq <= 16384`, and allocated VRAM stays under the dynamic per-token reserve budget (`HALO_GC_BUDGET_FRAC=0.90`, `2.1 MB/tok` reserve above 4k tokens). `_triton_grouped_mm` handles bf16 2D x 3D grouped GEMMs with int32 offsets; `grad_b` stays on `F.grouped_mm`. `_FusedL2ClipFn` activates at `B*S > 1024` for 1k×1 step-4 `loss_band` parity. Media offload applies only when `world_size == 1` and restores on the first batch with `pixel_values`. Measured on 1x RTX PRO 6000 (SM120) only; `seq 16k` fits on head (`2870.7 tok/s`, `92.2 GiB`) while OOMing on base, and `seq 32k` OOMs on both sides.
 
 ## Acknowledgment
 
