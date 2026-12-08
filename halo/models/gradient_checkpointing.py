@@ -265,13 +265,13 @@ def _can_skip_checkpoint(args) -> bool:
         max_tokens = int(os.environ.get("HALO_GC_MAX_TOKENS", "16384"))
         if tokens > max_tokens:
             return False
-    frac = float(os.environ.get("HALO_GC_BUDGET_FRAC", "0.88"))
+    frac = float(os.environ.get("HALO_GC_BUDGET_FRAC", "0.90"))
     if frac <= 0.0:
         return False
     total = torch.cuda.get_device_properties(torch.cuda.current_device()).total_memory
     budget = int(total * frac)
     if tokens > 4096:
-        reserve_per_tok = int(os.environ.get("HALO_GC_RESERVE_PER_TOK", "1700000"))
+        reserve_per_tok = int(os.environ.get("HALO_GC_RESERVE_PER_TOK", "2100000"))
         budget -= (tokens - 4096) * reserve_per_tok
     return torch.cuda.memory_allocated() < budget
 

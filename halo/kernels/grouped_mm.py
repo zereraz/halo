@@ -11,12 +11,15 @@ import triton.language as tl
 
 @triton.autotune(
     configs=[
-        triton.Config({"BLOCK_M": 64, "BLOCK_N": 64, "BLOCK_K": 64}, num_warps=4, num_stages=3),
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=4, num_stages=3),
-        triton.Config({"BLOCK_M": 128, "BLOCK_N": 64, "BLOCK_K": 64}, num_warps=8, num_stages=3),
-        triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=8, num_stages=2),
+        triton.Config({"BLOCK_M": 64, "BLOCK_N": 64, "BLOCK_K": 64}, num_warps=4, num_stages=3),
+        triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=8, num_stages=4),
         triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=3),
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 256, "BLOCK_K": 32}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 256, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 256, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=4),
+        triton.Config({"BLOCK_M": 128, "BLOCK_N": 256, "BLOCK_K": 32}, num_warps=8, num_stages=4),
     ],
     key=["E", "N", "K", "m_bucket"],
 )
@@ -57,8 +60,13 @@ def _grouped_mm_kernel(
             num_tiles = num_m_tiles * num_n_tiles
             while tile_idx < last_end + num_tiles:
                 local = tile_idx - last_end
-                m_tile = local // num_n_tiles
-                n_tile = local % num_n_tiles
+                GROUP_M: tl.constexpr = 8
+                group_size = GROUP_M * num_n_tiles
+                group_id = local // group_size
+                first_m = group_id * GROUP_M
+                gs_m = tl.minimum(num_m_tiles - first_m, GROUP_M)
+                m_tile = first_m + (local % gs_m)
+                n_tile = (local % group_size) // gs_m
                 offs_m = m_tile * BLOCK_M + tl.arange(0, BLOCK_M)
                 n_idx = n_tile * BLOCK_N + offs_n
                 m_mask = offs_m < m_len
