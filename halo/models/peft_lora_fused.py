@@ -1,4 +1,4 @@
-"""Fused ``addmm_`` epilogue for PEFT LoRA ``Linear`` layers when dropout is zero and the base weight is frozen."""
+"""Fused ``addmm_`` epilogue for PEFT LoRA ``Linear`` layers (including dropout > 0) when the base weight is frozen."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import torch.nn.functional as F
 
 
 class _FusedLoraLinear(torch.autograd.Function):
-    """Fuses ``base + (x @ A.T) @ B.T * scaling`` and its backward ``dx`` via ``addmm_``."""
+    """Fuses ``base + (dropout(x) @ A.T) @ B.T * scaling`` and its backward ``dx`` via ``addmm_``."""
 
     @staticmethod
     def forward(
@@ -21,6 +21,7 @@ class _FusedLoraLinear(torch.autograd.Function):
         lora_a_weight: torch.Tensor,
         lora_b_weight: torch.Tensor,
         scaling: float,
+        dropout_p: float,
     ) -> torch.Tensor:
         orig_shape = x.shape
         out_dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else x.dtype
@@ -31,11 +32,16 @@ class _FusedLoraLinear(torch.autograd.Function):
         b_w = lora_b_weight if lora_b_weight.dtype == out_dtype else lora_b_weight.to(out_dtype)
 
         base = F.linear(x2d, base_weight, base_bias)
-        h = F.linear(x2d, a_w)
+        if dropout_p > 0.0:
+            x_drop, drop_mask = torch._fused_dropout(x2d, p=1.0 - dropout_p)
+        else:
+            x_drop, drop_mask = x2d, None
+        h = F.linear(x_drop, a_w)
         out = base.addmm_(h, b_w.t(), beta=1.0, alpha=scaling)
 
-        ctx.save_for_backward(x2d, base_weight, a_w, b_w, h)
+        ctx.save_for_backward(x_drop, drop_mask, base_weight, a_w, b_w, h)
         ctx.scaling = scaling
+        ctx.dropout_p = dropout_p
         ctx.a_dtype = lora_a_weight.dtype
         ctx.b_dtype = lora_b_weight.dtype
         ctx.has_bias = base_bias is not None
@@ -43,7 +49,7 @@ class _FusedLoraLinear(torch.autograd.Function):
 
     @staticmethod
     def backward(ctx, grad_out: torch.Tensor):
-        x2d, base_weight, a_w, b_w, h = ctx.saved_tensors
+        x_drop, drop_mask, base_weight, a_w, b_w, h = ctx.saved_tensors
         scaling = ctx.scaling
         grad_2d = grad_out.reshape(-1, grad_out.shape[-1])
         if grad_2d.dtype != base_weight.dtype:
@@ -57,19 +63,23 @@ class _FusedLoraLinear(torch.autograd.Function):
         dh = F.linear(grad_2d, b_w.t()) if (need_dx or need_da) else None
         if need_dx:
             dx = F.linear(grad_2d, base_weight.t())
-            dx.addmm_(dh, a_w, beta=1.0, alpha=scaling)
+            if drop_mask is not None:
+                dx_lora = dh @ a_w
+                dx.add_(torch._masked_scale(dx_lora, drop_mask, scaling / (1.0 - ctx.dropout_p)))
+            else:
+                dx.addmm_(dh, a_w, beta=1.0, alpha=scaling)
             grad_x = dx.view(*grad_out.shape[:-1], dx.shape[-1])
         if ctx.needs_input_grad[2] and ctx.has_bias:
             grad_bias = grad_2d.sum(dim=0)
         if need_da:
-            grad_a = (dh.t() @ x2d) * scaling
+            grad_a = (dh.t() @ x_drop) * scaling
             if grad_a.dtype != ctx.a_dtype:
                 grad_a = grad_a.to(ctx.a_dtype)
         if need_db:
             grad_b = (grad_2d.t() @ h) * scaling
             if grad_b.dtype != ctx.b_dtype:
                 grad_b = grad_b.to(ctx.b_dtype)
-        return grad_x, None, grad_bias, grad_a, grad_b, None
+        return grad_x, None, grad_bias, grad_a, grad_b, None, None
 
 
 def install_fused_lora_linear() -> None:
@@ -93,7 +103,8 @@ def install_fused_lora_linear() -> None:
         lora_a = self.lora_A[adapter]
         lora_b = self.lora_B[adapter]
         dropout = self.lora_dropout[adapter]
-        if lora_b.bias is not None or getattr(dropout, "p", 0.0) != 0.0:
+        p = float(getattr(dropout, "p", 0.0)) if self.training else 0.0
+        if lora_b.bias is not None or not (0.0 <= p < 1.0):
             return orig_forward(self, x, *args, **kwargs)
         out_dtype = torch.get_autocast_dtype("cuda") if torch.is_autocast_enabled("cuda") else x.dtype
         if base_layer.weight.dtype != out_dtype:
@@ -105,6 +116,7 @@ def install_fused_lora_linear() -> None:
             lora_a.weight,
             lora_b.weight,
             float(self.scaling[adapter]),
+            p,
         )
 
     fused_forward._halo_fused_lora = True

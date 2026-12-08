@@ -19,8 +19,12 @@ GROUPED_MM_SMALL_TILE_DIM = 128
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=4, num_stages=3),
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 64, "BLOCK_K": 64}, num_warps=4, num_stages=3),
         triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 64}, num_warps=8, num_stages=4),
         triton.Config({"BLOCK_M": 128, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=3),
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 256, "BLOCK_K": 32}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 256, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=3),
+        triton.Config({"BLOCK_M": 256, "BLOCK_N": 128, "BLOCK_K": 32}, num_warps=8, num_stages=4),
+        triton.Config({"BLOCK_M": 128, "BLOCK_N": 256, "BLOCK_K": 32}, num_warps=8, num_stages=4),
         triton.Config({"BLOCK_M": 64, "BLOCK_N": 32, "BLOCK_K": 64}, num_warps=4, num_stages=3),
         triton.Config({"BLOCK_M": 128, "BLOCK_N": 32, "BLOCK_K": 64}, num_warps=4, num_stages=3),
     ],
@@ -47,8 +51,13 @@ def _grouped_mm_kernel(
         num_tiles = num_m * num_n
         while tile_idx >= last_end and tile_idx < last_end + num_tiles:
             local = tile_idx - last_end
-            pid_m = local // num_n
-            pid_n = local % num_n
+            GROUP_M: tl.constexpr = 8
+            group_size = GROUP_M * num_n
+            group_id = local // group_size
+            first_m = group_id * GROUP_M
+            gs_m = tl.minimum(num_m - first_m, GROUP_M)
+            pid_m = first_m + (local % gs_m)
+            pid_n = (local % group_size) // gs_m
             gm_start = g_start + pid_m * BLOCK_M
             m_mask = (pid_m * BLOCK_M + offs_m) < gm
             n_idx = pid_n * BLOCK_N + offs_n

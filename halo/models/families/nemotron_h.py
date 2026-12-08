@@ -14,6 +14,8 @@ import transformers.models.nemotron_h.modeling_nemotron_h as nemotron_modeling
 import transformers.models.nemotron_h_omni.modeling_nemotron_h_omni as omni_modeling
 import transformers.models.radio.modeling_radio as radio_modeling
 from torch import nn
+import triton
+import triton.language as tl
 
 from halo.models.attention.tensor_memo import TensorMemo
 from halo.models.gradient_checkpointing import patch_layer_forward
@@ -309,6 +311,197 @@ def _no_fused_scan(*_args, **_kwargs) -> None:
     return None
 
 
+
+@triton.jit
+def _nemotron_rmsnorm_fwd_kernel(
+    x_ptr, w_ptr, y_ptr, rstd_ptr,
+    H: tl.constexpr, BLOCK_H: tl.constexpr, eps,
+    stride_x, stride_y,
+):
+    row = tl.program_id(0).to(tl.int64)
+    cols = tl.arange(0, BLOCK_H)
+    mask = cols < H
+    x = tl.load(x_ptr + row * stride_x + cols, mask=mask, other=0.0).to(tl.float32)
+    w = tl.load(w_ptr + cols, mask=mask, other=0.0).to(tl.float32)
+    var = tl.sum(x * x, axis=0) / H
+    rstd = tl.rsqrt(var + eps)
+    tl.store(rstd_ptr + row, rstd)
+    tl.store(y_ptr + row * stride_y + cols, (x * rstd) * w, mask=mask)
+
+
+@triton.jit
+def _nemotron_rmsnorm_bwd_kernel(
+    dy_ptr, x_ptr, w_ptr, rstd_ptr, dx_ptr,
+    n_rows, H: tl.constexpr, BLOCK_H: tl.constexpr, NUM_SMS: tl.constexpr,
+    stride_dy, stride_x, stride_dx,
+):
+    cols = tl.arange(0, BLOCK_H)
+    mask = cols < H
+    w = tl.load(w_ptr + cols, mask=mask, other=0.0).to(tl.float32)
+    for row in tl.range(tl.program_id(0), n_rows, NUM_SMS):
+        r64 = row.to(tl.int64)
+        dy = tl.load(dy_ptr + r64 * stride_dy + cols, mask=mask, other=0.0).to(tl.float32)
+        x = tl.load(x_ptr + r64 * stride_x + cols, mask=mask, other=0.0).to(tl.float32)
+        rstd = tl.load(rstd_ptr + row)
+        dy_w = dy * w
+        c = (tl.sum(dy_w * x, axis=0) / H) * rstd * rstd
+        dx = rstd * (dy_w - x * c)
+        tl.store(dx_ptr + r64 * stride_dx + cols, dx, mask=mask)
+
+
+class _FusedNemotronRMSNormFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor, weight: torch.Tensor, eps: float) -> torch.Tensor:
+        orig_shape = x.shape
+        x2d = x.reshape(-1, orig_shape[-1])
+        if x2d.stride(-1) != 1:
+            x2d = x2d.contiguous()
+        n_rows, H = x2d.shape
+        y = torch.empty_like(x2d)
+        rstd = torch.empty(n_rows, device=x.device, dtype=torch.float32)
+        BLOCK_H = triton.next_power_of_2(H)
+        _nemotron_rmsnorm_fwd_kernel[(n_rows,)](
+            x2d, weight, y, rstd,
+            H=H, BLOCK_H=BLOCK_H, eps=eps,
+            stride_x=x2d.stride(0), stride_y=y.stride(0),
+        )
+        ctx.save_for_backward(x2d, weight, rstd)
+        return y.view(orig_shape)
+
+    @staticmethod
+    def backward(ctx, dy: torch.Tensor):
+        x2d, weight, rstd = ctx.saved_tensors
+        dy2d = dy.reshape(-1, x2d.shape[-1])
+        if dy2d.stride(-1) != 1:
+            dy2d = dy2d.contiguous()
+        n_rows, H = x2d.shape
+        dx = torch.empty_like(x2d)
+        BLOCK_H = triton.next_power_of_2(H)
+        num_sms = torch.cuda.get_device_properties(x2d.device).multi_processor_count
+        grid_n = min(n_rows, num_sms * 2)
+        _nemotron_rmsnorm_bwd_kernel[(grid_n,)](
+            dy2d, x2d, weight, rstd, dx,
+            n_rows=n_rows, H=H, BLOCK_H=BLOCK_H, NUM_SMS=grid_n,
+            stride_dy=dy2d.stride(0), stride_x=x2d.stride(0), stride_dx=dx.stride(0),
+        )
+        return dx.view(dy.shape), None, None
+
+
+@triton.jit
+def _nemotron_rmsnorm_gated_fwd_kernel(
+    x_ptr, gate_ptr, w_ptr, y_ptr, rstd_ptr,
+    G: tl.constexpr, GROUP_SIZE: tl.constexpr, BLOCK_G: tl.constexpr, eps,
+    stride_xrow, stride_grow, stride_yrow,
+):
+    row = tl.program_id(0).to(tl.int64)
+    g = tl.program_id(1)
+    cols = tl.arange(0, BLOCK_G)
+    mask = cols < GROUP_SIZE
+    off = g * GROUP_SIZE + cols
+    x = tl.load(x_ptr + row * stride_xrow + off, mask=mask, other=0.0).to(tl.float32)
+    z = tl.load(gate_ptr + row * stride_grow + off, mask=mask, other=0.0).to(tl.float32)
+    w = tl.load(w_ptr + off, mask=mask, other=0.0).to(tl.float32)
+    xg = x * (z * tl.sigmoid(z))
+    var = tl.sum(xg * xg, axis=0) / GROUP_SIZE
+    rstd = tl.rsqrt(var + eps)
+    tl.store(rstd_ptr + row * G + g, rstd)
+    out = (xg * rstd).to(y_ptr.dtype.element_ty).to(tl.float32) * w
+    tl.store(y_ptr + row * stride_yrow + off, out, mask=mask)
+
+
+@triton.jit
+def _nemotron_rmsnorm_gated_bwd_kernel(
+    dy_ptr, x_ptr, gate_ptr, w_ptr, rstd_ptr, dx_ptr, dgate_ptr,
+    G: tl.constexpr, GROUP_SIZE: tl.constexpr, BLOCK_G: tl.constexpr,
+    stride_dyrow, stride_xrow, stride_grow, stride_dxrow, stride_dgrow,
+):
+    row = tl.program_id(0).to(tl.int64)
+    g = tl.program_id(1)
+    cols = tl.arange(0, BLOCK_G)
+    mask = cols < GROUP_SIZE
+    off = g * GROUP_SIZE + cols
+    dy = tl.load(dy_ptr + row * stride_dyrow + off, mask=mask, other=0.0).to(tl.float32)
+    x = tl.load(x_ptr + row * stride_xrow + off, mask=mask, other=0.0).to(tl.float32)
+    z = tl.load(gate_ptr + row * stride_grow + off, mask=mask, other=0.0).to(tl.float32)
+    w = tl.load(w_ptr + off, mask=mask, other=0.0).to(tl.float32)
+    rstd = tl.load(rstd_ptr + row * G + g)
+    sig = tl.sigmoid(z)
+    silu_z = z * sig
+    xg = x * silu_z
+    dy_w = dy * w
+    c = (tl.sum(dy_w * xg, axis=0) / GROUP_SIZE) * rstd * rstd
+    dxg = rstd * (dy_w - xg * c)
+    dx = dxg * silu_z
+    dz = dxg * x * sig * (1.0 + z * (1.0 - sig))
+    tl.store(dx_ptr + row * stride_dxrow + off, dx, mask=mask)
+    tl.store(dgate_ptr + row * stride_dgrow + off, dz, mask=mask)
+
+
+class _FusedNemotronRMSNormGatedFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor, gate: torch.Tensor, weight: torch.Tensor, group_size: int, eps: float) -> torch.Tensor:
+        orig_shape = x.shape
+        x2d = x.reshape(-1, orig_shape[-1])
+        g2d = gate.reshape(-1, orig_shape[-1])
+        if x2d.stride(-1) != 1:
+            x2d = x2d.contiguous()
+        if g2d.stride(-1) != 1:
+            g2d = g2d.contiguous()
+        n_rows, H = x2d.shape
+        G = H // group_size
+        y = torch.empty_like(x2d)
+        rstd = torch.empty((n_rows, G), device=x.device, dtype=torch.float32)
+        BLOCK_G = triton.next_power_of_2(group_size)
+        _nemotron_rmsnorm_gated_fwd_kernel[(n_rows, G)](
+            x2d, g2d, weight, y, rstd,
+            G=G, GROUP_SIZE=group_size, BLOCK_G=BLOCK_G, eps=eps,
+            stride_xrow=x2d.stride(0), stride_grow=g2d.stride(0), stride_yrow=y.stride(0),
+        )
+        ctx.save_for_backward(x2d, g2d, weight, rstd)
+        ctx.group_size = group_size
+        return y.view(orig_shape)
+
+    @staticmethod
+    def backward(ctx, dy: torch.Tensor):
+        x2d, g2d, weight, rstd = ctx.saved_tensors
+        group_size = ctx.group_size
+        dy2d = dy.reshape(-1, x2d.shape[-1])
+        if dy2d.stride(-1) != 1:
+            dy2d = dy2d.contiguous()
+        n_rows, H = x2d.shape
+        G = H // group_size
+        dx = torch.empty_like(x2d)
+        dg = torch.empty_like(g2d)
+        BLOCK_G = triton.next_power_of_2(group_size)
+        _nemotron_rmsnorm_gated_bwd_kernel[(n_rows, G)](
+            dy2d, x2d, g2d, weight, rstd, dx, dg,
+            G=G, GROUP_SIZE=group_size, BLOCK_G=BLOCK_G,
+            stride_dyrow=dy2d.stride(0), stride_xrow=x2d.stride(0), stride_grow=g2d.stride(0),
+            stride_dxrow=dx.stride(0), stride_dgrow=dg.stride(0),
+        )
+        return dx.view(dy.shape), dg.view(dy.shape), None, None, None
+
+
+def _rmsnorm_forward(upstream):
+    def forward(self, hidden_states: torch.Tensor) -> torch.Tensor:
+        if hidden_states.is_cuda and not self.weight.requires_grad:
+            return _FusedNemotronRMSNormFn.apply(hidden_states, self.weight, float(self.variance_epsilon))
+        return upstream(self, hidden_states)
+
+    return forward
+
+
+def _rmsnorm_gated_forward(upstream):
+    def forward(self, hidden_states: torch.Tensor, gate: torch.Tensor | None = None) -> torch.Tensor:
+        if hidden_states.is_cuda and gate is not None and not self.weight.requires_grad:
+            return _FusedNemotronRMSNormGatedFn.apply(
+                hidden_states, gate, self.weight, int(self.group_size), float(self.variance_epsilon)
+            )
+        return upstream(self, hidden_states, gate=gate)
+
+    return forward
+
+
 def _patch_mamba_mixer() -> None:
     mixer_cls = nemotron_modeling.NemotronHMamba2Mixer
     original_init, original_forward = mixer_cls.__init__, mixer_cls.forward
@@ -326,6 +519,49 @@ def _patch_mamba_mixer() -> None:
                 f"Nemotron-H's Mamba mixer reads conv1d.weight directly, so the {type(self.conv1d).__name__} on it "
                 f"would be bypassed. Leave conv1d out of lora_target_modules; in_proj and out_proj take adapters."
             )
+        cache = kwargs.get("cache")
+        attention_mask = kwargs.get("attention_mask")
+        if cache is None and len(args) <= 1 and hasattr(self, "in_proj") and hasattr(self, "out_proj"):
+            hidden_states = args[0] if args else kwargs["hidden_states"]
+            batch_size, seq_len, _ = hidden_states.shape
+            dtype = hidden_states.dtype
+            hs = nemotron_modeling.apply_mask_to_padding_states(hidden_states, attention_mask)
+            projected_states = self.in_proj(hs)
+            A = -torch.exp(self.A_log.float())
+            gate, hidden_states_B_C, dt = projected_states.split(
+                [self.intermediate_size, self.conv_dim, self.num_heads], dim=-1
+            )
+            conv_kw = {k: v for k, v in kwargs.items() if k not in ("hidden_states", "cache", "cache_params", "attention_mask")}
+            hidden_states_B_C = nemotron_modeling.causal_conv1d_fn(
+                hidden_states_B_C.transpose(1, 2),
+                self.conv1d.weight.squeeze(1),
+                self.conv1d.bias,
+                activation=self.activation,
+                **conv_kw,
+            )
+            hidden_states_B_C = nemotron_modeling.apply_mask_to_padding_states(hidden_states_B_C.transpose(1, 2), attention_mask)
+            hs_ssm, B, C = torch.split(
+                hidden_states_B_C,
+                [self.intermediate_size, self.n_groups * self.ssm_state_size, self.n_groups * self.ssm_state_size],
+                dim=-1,
+            )
+            scan_output = _document_chunk_scan(
+                hs_ssm.view(batch_size, seq_len, self.num_heads, self.head_dim),
+                dt,
+                A,
+                B.view(batch_size, seq_len, self.n_groups, self.ssm_state_size),
+                C.view(batch_size, seq_len, self.n_groups, self.ssm_state_size),
+                chunk_size=self.chunk_size,
+                D=self.D,
+                dt_bias=self.dt_bias,
+                initial_states=None,
+                dt_softplus=True,
+                dt_limit=self.time_step_limit,
+                return_final_states=False,
+                **conv_kw,
+            ).reshape(batch_size, seq_len, -1)
+            scan_output = self.norm(scan_output, gate)
+            return self.out_proj(scan_output.to(dtype))
         return original_forward(self, *args, **kwargs)
 
     mixer_cls.__init__ = __init__
@@ -426,6 +662,8 @@ def apply_nemotron_h_patches() -> None:
     nemotron_modeling.mamba2_chunk_scan = _document_chunk_scan
     nemotron_modeling.mamba2_split_conv1d_scan_combined = _no_fused_scan
     _patch_mamba_mixer()
+    patch_layer_forward(nemotron_modeling.NemotronHRMSNorm, _rmsnorm_forward(nemotron_modeling.NemotronHRMSNorm.forward))
+    patch_layer_forward(nemotron_modeling.NemotronHRMSNormGated, _rmsnorm_gated_forward(nemotron_modeling.NemotronHRMSNormGated.forward))
     _patch_radio_layer_scale()
     _patch_peft_mamba_target_check(peft_mamba_check)
     if is_global_main_process():

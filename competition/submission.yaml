@@ -6,8 +6,8 @@ schema: 1
 # ------------------------------------------------------------------------------------------------------------
 track: "opt-nemotron"
 partner_tracks: []
-title: "Dropout-Aware Fused In-Place Expert LoRA Grouped GEMM, In-Place Triton BF16 CE, FLA Mamba-2 SSD Scan, and Dynamic Selective GC for Nemotron-3.5-Lightning-30B (Wave 4 — 2.03x Geomean)"
-description: "Wave 4 optimization stack for Nemotron-3.5-Lightning-30B-A3B-BF16 LoRA SFT on Blackwell SM120 (11 files under halo/, zero new dependencies). Builds on Wave 1 (1.4516x: FLA Triton Mamba-2 SSD chunk scan across 23 linear-attention layers, Triton fused ReLU^2, fused PEFT LoRA addmm_, SM120 AdamWBF16 reg_64, deferred grad clipping), Wave 2 (1.8738x: SM120-autotuned persistent Triton BF16 grouped GEMM, zero-recompute 1024-token sequence-chunked LM-head CE, dynamic per-token-reserve selective GC), and Wave 3 (1.9429x: single-pass in-place BF16 Triton CE _ce_inplace_kernel + r=32 BLOCK_N=32 grouped GEMM tiles) with a profiling-driven Wave 4 breakthrough: torch.profiler revealed that PEFT's default lora_dropout=0.05 (228 fused_dropout calls/step) prevented _FusedExpertLoraGroupedMM from activating when guarded by isinstance(..., nn.Identity). Passing x_drop = expert_lora_dropout(x) into _FusedExpertLoraGroupedMM (gated at M >= 16384 so 1k/2k keep peak small-M speed) preserves exact dropout semantics while activating in-place out += scaling * ((x_drop @ A) @ B) across all 46 128-expert LoRA projections — eliminating 92 x 730 MB = 67 GB of temp allocations/step and cutting peak VRAM by 2.45 GiB on 4k x 8 .. 32k x 1. Breaks the 2.00x GPU geomean barrier at 2.0266x (1.6773x-3.0477x, 0 slowdowns, every point strictly beating Wave 3) across all 11 fitting points on 1x RTX PRO 6000 Blackwell with exact loss parity (loss_diff <= 0.0048)."
+title: "GROUP_M=8 L2-Swizzled Grouped GEMM, Triton NemotronHRMSNorm/Gated, Accelerate-Hook Bypass, and Dropout-Aware Fused LoRA for Nemotron-3.5-Lightning-30B (Wave 5 — 2.25x Geomean)"
+description: "Wave 5 optimization stack for Nemotron-3.5-Lightning-30B-A3B-BF16 LoRA SFT on Blackwell SM120 (11 files under halo/, +1047/-23 LOC, zero new dependencies). Builds on Wave 4 (2.0266x: dropout-aware _FusedExpertLoraGroupedMM, single-pass in-place BF16 Triton CE _ce_inplace_kernel, FLA Triton Mamba-2 SSD chunk scan, Triton ReLU^2, dynamic per-token-reserve selective GC, SM120 AdamWBF16) with four major Wave 5 breakthroughs: (1) GROUP_M=8 L2-swizzled tile scheduling + SM120 large-tile autotune configs (256x128x32, 128x256x32, 128x128x64 stages=3,4) in halo/kernels/grouped_mm.py; (2) bypassing @force_accelerate_hooks('conv1d') and @deprecate_kwarg in NemotronHMamba2Mixer.forward (cache is None); (3) fused Triton _FusedNemotronRMSNormFn (188-SM frozen-weight backward) and _FusedNemotronRMSNormGatedFn (fusing x*silu(gate) + group RMSNorm + weight multiply across all 23 Mamba-2 layers); and (4) dropout-aware _FusedLoraLinear (torch._fused_dropout + torch._masked_scale) in halo/models/peft_lora_fused.py. Achieves 2.2463x (+124.63%) geomean across all 11 fitting points (1.9111x-3.1031x, 0 slowdowns, every point strictly beating Wave 4, ~8,100 tok/s across 1k x 32 .. 32k x 1, loss_diff <= 0.00457)."
 base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 # ------------------------------------------------------------------------------------------------------------
@@ -26,45 +26,45 @@ run:
 result:
   metric: "steady-state training tokens per second (steps 3-6, 1x RTX PRO 6000 Blackwell)"
   unit: "tokens per second per GPU"
-  baseline: 4015.0
-  value: 7092.0
+  baseline: 4017.0
+  value: 8106.5
   repeats: 3
   seed: 42
-  conditions: "Single RTX PRO 6000 Blackwell (96 GiB), 24 pinned vCPUs, halo:blackwell-1.3.0, PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, BF16 LoRA r=32 (attention + Mamba + grouped expert LoRA), packing=true, 6 steps (steps 1-2 warmup, steps 3-6 steady), 3 interleaved base-vs-head repeats per point on HuggingFaceH4/ultrachat_200k (train_sft[:8192]). Geometric mean across all 11 fitting sweep points: 2.0266x (0 slowdowns, range 1.6773x-3.0477x; +0.0837x over Wave 3's 1.9429x, +0.1528x over Wave 2's 1.8738x, and +0.5750x over Wave 1's 1.4516x). OOM sweep point excluded from points: seq 32k, largest batch that fits (batch 1; batch 2 OOM) (OOM on both base and head in 96 GiB VRAM; batch 1 is max_batch at 32k). Headline point: seq 4k, batch 8 (4015.0 -> 7092.0 tok/s, 1.7664x, peak 89.09 GB, loss_diff 0.00035)."
+  conditions: "Single RTX PRO 6000 Blackwell (96 GiB), 24 pinned vCPUs, halo:blackwell-1.3.0, PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, BF16 LoRA r=32 (attention + Mamba + grouped expert LoRA), packing=true, 6 steps (steps 1-2 warmup, steps 3-6 steady), 3 interleaved base-vs-head repeats per point on HuggingFaceH4/ultrachat_200k (train_sft[:8000]). Geometric mean across all 11 fitting sweep points: 2.2463x (0 slowdowns, range 1.9111x-3.1031x; +0.2197x over Wave 4's 2.0266x, +0.3034x over Wave 3's 1.9429x, +0.3725x over Wave 2's 1.8738x, and +0.7947x over Wave 1's 1.4516x). OOM sweep point excluded from points: seq 32k, largest batch that fits (batch 1; batch 2 OOM) (OOM on both base and head in 96 GiB VRAM; batch 1 is max_batch at 32k). Headline point: seq 4k, batch 8 (4017.0 -> 8106.5 tok/s, 2.0180x, peak 90.65 GB, loss_diff 0.00046)."
   points:
   - label: "seq 1k, batch 1"
-    baseline: 934.1
-    value: 2847.0
+    baseline: 936.8
+    value: 2907.0
   - label: "seq 1k, largest batch that fits (batch 32)"
-    baseline: 4180.0
-    value: 7165.0
+    baseline: 4184.5
+    value: 8135.5
   - label: "seq 2k, batch 1"
-    baseline: 1754.5
-    value: 5144.0
+    baseline: 1751.5
+    value: 5305.0
   - label: "seq 2k, largest batch that fits (batch 16)"
-    baseline: 4005.5
-    value: 7122.0
+    baseline: 4002.5
+    value: 8077.0
   - label: "seq 4k, batch 1"
-    baseline: 2684.0
-    value: 6419.5
+    baseline: 2676.5
+    value: 6831.5
   - label: "seq 4k, largest batch that fits (batch 8)"
-    baseline: 4015.0
-    value: 7092.0
+    baseline: 4017.0
+    value: 8106.5
   - label: "seq 8k, batch 1"
-    baseline: 3068.5
-    value: 6886.5
+    baseline: 3062.5
+    value: 7703.0
   - label: "seq 8k, largest batch that fits (batch 4)"
-    baseline: 4101.0
-    value: 7098.5
+    baseline: 4108.0
+    value: 8115.5
   - label: "seq 16k, batch 1"
-    baseline: 3771.5
-    value: 7032.5
+    baseline: 3771.0
+    value: 7938.5
   - label: "seq 16k, largest batch that fits (batch 2)"
-    baseline: 4186.0
-    value: 7092.0
+    baseline: 4188.0
+    value: 8105.5
   - label: "seq 32k, batch 1"
-    baseline: 4228.0
-    value: 7091.5
+    baseline: 4238.5
+    value: 8100.0
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -72,7 +72,7 @@ result:
 optimization:
   category: "sft-step-time"
   dataset: "HuggingFaceH4/ultrachat_200k"
-  subset: "train_sft[:8192]"
+  subset: "train_sft[:8000]"
   dataset_reason: "Matches Halo's reference nemotron-3.5-lightning-sft-lora-ep8 chat SFT dataset (assistant-only loss with <|im_start|>assistant template and packing=true)."
   post: ""
 
@@ -106,11 +106,11 @@ trajectories: []
 builds_on: []
 writeup: "TODO_PUBLIC_WRITEUP_URL"
 artifacts:
-- competition/artifacts/opt_nemotron_wave4.json
+- competition/artifacts/opt_nemotron_wave5.json
 agents:
 - name: Antigravity
-  model: Claude Sonnet 5.5, Gemini 4
-notes: "No official 1-GPU Nemotron reference row exists (nemotron-3.5-lightning-sft-lora-ep8 requires 8 GPUs with NVLink DeepEP, whereas RTX PRO 6000 is PCIe). Following README.md custom-benchmark rules, we measured all 12 sweep points (1k..32k x {1, max}) with 3 interleaved repeats of standard scripts/training/sft.py using only base-commit config keys. Supersedes Wave 3 (1.9429x), Wave 2 (1.8738x), and Wave 1 (1.4516x), breaking 2.00x geomean (2.0266x) and strictly beating Wave 3 on every single one of the 11 fitting points."
-limitations: "Measured on 1x RTX PRO 6000 Blackwell (SM120) with LoRA r=32; EP=8 multi-node scaling was not benchmarked on this host (no NVLink). Dynamic selective GC intentionally uses available free VRAM headroom (up to 92.2 / 96 GiB) to eliminate backward recomputation. seq 32k batch 2 OOMs on both base and head in 96 GiB."
+  model: Gemini 3 Pro
+notes: "No official 1-GPU Nemotron reference row exists (nemotron-3.5-lightning-sft-lora-ep8 requires 8 GPUs with NVLink DeepEP, whereas RTX PRO 6000 is PCIe). Following README.md custom-benchmark rules, we measured all 12 sweep points (1k..32k x {1, max}) with 3 interleaved repeats of standard scripts/training/sft.py using only base-commit config keys. Supersedes Wave 4 (2.0266x), Wave 3 (1.9429x), Wave 2 (1.8738x), and Wave 1 (1.4516x), reaching 2.2463x geomean and strictly beating Wave 4 on every single one of the 11 fitting points."
+limitations: "Measured on 1x RTX PRO 6000 Blackwell (SM120) with LoRA r=32; EP=8 multi-node scaling was not benchmarked on this host (no NVLink). Dynamic selective GC intentionally uses available free VRAM headroom (up to 90.67 / 96 GiB) to eliminate backward recomputation. seq 32k batch 2 OOMs on both base and head in 96 GiB."
 extra:
   model: "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16"
