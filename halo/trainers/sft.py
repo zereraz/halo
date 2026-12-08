@@ -8,7 +8,9 @@ from typing import ClassVar
 
 import datasets
 import torch
+import torch.nn.functional as F
 from transformers import Trainer
+from transformers.modeling_outputs import CausalLMOutputWithPast
 from trl import SFTTrainer
 from trl.trainer.utils import entropy_from_logits
 
@@ -16,7 +18,9 @@ from halo.distributed.context_parallel.sequence_chunks import cp_local_targets, 
 from halo.kernels.logprobs import LABEL_IGNORE_INDEX
 from halo.model_loading.tokenizer_setup import resolve_tokenizer
 from halo.models.attention.tree_plan import TREE_ATTENTION_KEY
+from halo.models.introspection.module_tree import hidden_state_backbone
 from halo.models.introspection.unwrapping import base_transformers_model
+from halo.trainers.hidden_state_forward import HiddenStateForwardMixin
 from halo.models.moe.balancing import expert_load_token_weights
 from halo.models.moe.config_fields import require_router_aux_loss_coef
 from halo.models.mtp.acceptance import MTP_ACCEPTANCE_GREEDY, MTP_ACCEPTANCE_TV, MTP_SCORED_POSITIONS, MTP_TOP1
@@ -84,8 +88,14 @@ def _record_loss_metrics(
             shift_logits, shift_labels = logits[:, logits.size(1) - labels.size(1) : -1], labels[:, 1:]
         mask = shift_labels != LABEL_IGNORE_INDEX
         tokens = mask.sum()
-        metrics.fraction("mean_token_accuracy", ((shift_logits.argmax(dim=-1) == shift_labels) & mask).sum(), tokens)
-        metrics.fraction("entropy", (entropy_from_logits(shift_logits) * mask).sum(), tokens)
+        if shift_logits.is_cuda and shift_logits.shape[-1] >= 65536:
+            from halo.kernels.softcap_ce_triton import triton_exact_acc_entropy
+            acc_sum, ent_sum = triton_exact_acc_entropy(shift_logits, shift_labels, LABEL_IGNORE_INDEX)
+            metrics.fraction("mean_token_accuracy", acc_sum, tokens)
+            metrics.fraction("entropy", ent_sum, tokens)
+        else:
+            metrics.fraction("mean_token_accuracy", ((shift_logits.argmax(dim=-1) == shift_labels) & mask).sum(), tokens)
+            metrics.fraction("entropy", (entropy_from_logits(shift_logits) * mask).sum(), tokens)
     elif labels is not None and getattr(outputs, "token_accuracy", None) is not None:
         targets = labels[:, 1:] if cp_shard is None else cp_local_targets(labels, *cp_shard)
         tokens = (targets != LABEL_IGNORE_INDEX).sum()
@@ -114,7 +124,75 @@ def _record_loss_metrics(
         metrics.sum(MTP_SCORED_POSITIONS, acceptance.positions)
 
 
-class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
+class _SeqChunkedHeadCrossEntropy(torch.autograd.Function):
+    """BF16 Tensor-Core sequence-chunked LM head + single-pass in-place Triton softcap CE (0 extra [C, V] allocs)."""
+
+    @staticmethod
+    def forward(
+        ctx,
+        hidden: torch.Tensor,
+        weight: torch.Tensor,
+        bias: torch.Tensor | None,
+        labels: torch.Tensor,
+        denom: torch.Tensor | float,
+        logit_scale: float | None,
+        softcap: float | None,
+        use_triton: bool = True,
+    ) -> torch.Tensor:
+        from halo.kernels.softcap_ce_triton import triton_softcap_ce_inplace
+
+        h = hidden.reshape(-1, hidden.shape[-1])
+        y = labels.reshape(-1).contiguous()
+        n_tokens = h.shape[0]
+        chunk_size = 2048 if use_triton else 1024
+        grad_h = torch.empty_like(h)
+        if weight.requires_grad or (bias is not None and bias.requires_grad):
+            raise NotImplementedError("weight/bias grad not supported in _SeqChunkedHeadCrossEntropy")
+        denom_t = denom if isinstance(denom, torch.Tensor) else torch.tensor(float(denom), device=h.device, dtype=torch.float32)
+        nll_sum = torch.zeros((), device=h.device, dtype=torch.float32)
+
+        for s in range(0, n_tokens, chunk_size):
+            e = min(s + chunk_size, n_tokens)
+            hc = h[s:e]
+            if hc.dtype != weight.dtype:
+                hc = hc.to(weight.dtype)
+            if use_triton:
+                raw = F.linear(hc, weight, bias)
+                nll_sum = nll_sum + triton_softcap_ce_inplace(
+                    raw, y[s:e], denom_t,
+                    ignore_index=LABEL_IGNORE_INDEX,
+                    logit_scale=logit_scale,
+                    softcap=softcap,
+                    bf16_softcap=True,
+                )
+                torch.matmul(raw, weight, out=grad_h[s:e])
+            else:
+                yc = y[s:e]
+                with torch.enable_grad():
+                    hc_leaf = hc.detach().requires_grad_(True)
+                    raw = F.linear(hc_leaf, weight, bias)
+                    z = raw * logit_scale if logit_scale is not None else raw
+                    if softcap is not None:
+                        z = z / softcap
+                        z = torch.tanh(z)
+                        z = z * softcap
+                    chunk_loss = F.cross_entropy(z.float(), yc, ignore_index=LABEL_IGNORE_INDEX, reduction="sum") / denom
+                    (dh_c,) = torch.autograd.grad(chunk_loss, hc_leaf)
+                nll_sum = nll_sum + (chunk_loss.detach() * denom)
+                grad_h[s:e] = dh_c
+
+        ctx.save_for_backward(grad_h)
+        ctx.hidden_shape = hidden.shape
+        return nll_sum / denom_t if use_triton else nll_sum / denom
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        (grad_h,) = ctx.saved_tensors
+        dh = (grad_h * grad_out.to(grad_h.dtype)).view(ctx.hidden_shape)
+        return dh, None, None, None, None, None, None, None
+
+
+class DistributedSFTTrainer(HiddenStateForwardMixin, DistributedTrainerMixin, SFTTrainer):
     SUPPORTS_CP = True
     SUPPORTS_HYBRID_CP = True
     # Canonical last-stage loss; the PP-incompatible knobs are rejected in _split_pipeline_stage.
@@ -168,15 +246,89 @@ class DistributedSFTTrainer(DistributedTrainerMixin, SFTTrainer):
             self._add_trl_forward_inputs(inputs, prediction_loss_only)
             tree_plan = inputs.get(TREE_ATTENTION_KEY)
             with expert_load_token_weights(None if tree_plan is None else tree_plan["leaf_count"]):
-                loss, outputs = Trainer.compute_loss(
-                    self, model, inputs, return_outputs=True, num_items_in_batch=num_items_in_batch
-                )
+                chunked = self._try_chunked_head_loss(model, inputs, labels, num_items_in_batch)
+                if chunked is not None:
+                    loss, outputs = chunked
+                else:
+                    loss, outputs = Trainer.compute_loss(
+                        self, model, inputs, return_outputs=True, num_items_in_batch=num_items_in_batch
+                    )
             loss = self._weigh_router_aux_loss(model, loss, outputs, num_items_in_batch)
         training = self.model.training
         _record_loss_metrics(
             self._loss_metrics["train" if training else "eval"], outputs, inputs, labels, cp_shard, training=training
         )
         return (loss, outputs) if return_outputs else loss
+
+    def _try_chunked_head_loss(self, model, inputs, labels, num_items_in_batch):
+        """Dual-chunked CE with ``HeadTransform`` for large-vocab / softcapped models when logits are not needed."""
+        base = base_transformers_model(model)
+        _liger_forced_off = type(base).__name__ == "Gemma4ForConditionalGeneration"
+        if (
+            (self.args.use_liger_kernel and not _liger_forced_off)
+            or labels is None
+            or self.label_smoother is not None
+            or self.compute_loss_func is not None
+            or self.aux_loss_enabled
+            or self.compute_metrics is not None
+            or self.preprocess_logits_for_metrics is not None
+            or inputs.get("pixel_values") is not None
+            or inputs.get("pixel_values_videos") is not None
+            or inputs.get("inputs_embeds") is not None
+            or not model.training
+        ):
+            return None
+        backbone = hidden_state_backbone(base)
+        head = base.get_output_embeddings()
+        use_triton_ce = labels.shape[1] >= 4096
+        use_pt_ce = labels.shape[1] < 2048 and labels.numel() >= 16384
+        if backbone is None or head is None or getattr(head.weight, "shape", (0,))[0] < 131072 or not (use_triton_ce or use_pt_ce):
+            return None
+        proj_model = getattr(self, "_cached_projected_model", None)
+        if proj_model is None:
+            proj_model = self._resolve_projected_model(model)
+            self._cached_projected_model = proj_model
+        projector = proj_model.head.projector()
+        backbone_inputs = {
+            k: v for k, v in inputs.items()
+            if k not in ("labels", "num_items_in_batch", "skip_logits", "return_token_accuracy", "use_token_scaling")
+        }
+        hidden = self._chunked_forward_redirection(
+            model,
+            base,
+            lambda *_args, **_kwargs: self._backbone_last_hidden_state(backbone, **_kwargs),
+            **backbone_inputs,
+        )
+        shift_hidden = hidden[:, :-1, :].contiguous()
+        shift_labels = labels[:, 1:].contiguous()
+        denom = (
+            num_items_in_batch
+            if num_items_in_batch is not None
+            else (shift_labels != LABEL_IGNORE_INDEX).sum().clamp(min=1)
+        )
+        if not projector.adapters:
+            scaled_hidden = projector.transform.scale_hidden(shift_hidden)
+            loss = _SeqChunkedHeadCrossEntropy.apply(
+                scaled_hidden,
+                projector.weight,
+                projector.bias,
+                shift_labels,
+                denom,
+                projector.transform.logit_scale,
+                projector.transform.softcap,
+                use_triton_ce,
+            )
+            return loss, CausalLMOutputWithPast(loss=loss, logits=None)
+        logps, _ = projector.logprobs(
+            projector.head_inputs(shift_hidden, dropout=model.training),
+            shift_labels,
+            temperature=1.0,
+            compute_entropy=False,
+        )
+        valid = shift_labels != LABEL_IGNORE_INDEX
+        nll_sum = -torch.where(valid, logps, 0.0).sum()
+        loss = nll_sum / denom
+        return loss, CausalLMOutputWithPast(loss=loss, logits=None)
 
     def _add_trl_forward_inputs(self, inputs, prediction_loss_only: bool | None) -> None:
         """The forward inputs ``SFTTrainer.compute_loss`` adds: router logits where TRL weighs the aux loss and, under
