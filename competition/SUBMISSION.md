@@ -8,7 +8,7 @@
 - Reference row (optimization tracks): muse-glimmer-30b-sft-lora-1gpu
 - Best-use tracks: none
 - Team lead: @zereraz
-- Branch of the public fork that holds the final code: opt/muse-glimmer-wave4
+- Branch of the public fork that holds the final code: opt/muse-glimmer-wave5
 
 ## What changed and why
 
