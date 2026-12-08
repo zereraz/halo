@@ -46,9 +46,11 @@ from halo.models.introspection.config_access import (
     snapshot_config_fields,
 )
 from halo.models.introspection.context_window import bounded_row_length
+from halo.models.introspection.module_tree import media_module_names
 from halo.models.introspection.unwrapping import find_peft_model, unwrap_framework_wrappers
 from halo.models.moe.config_fields import resolve_active_router_aux_loss_coef
 from halo.models.moe.router_logits import mark_router_logits_forced_off
+from halo.models.peft_lora_fused import install_fused_lora_linear
 from halo.optimizers.registry import (
     NAMED_OPTIMIZER_BUILDERS,
     optim_name,
@@ -393,6 +395,8 @@ class DistributedTrainerMixin(
             if self._find_cp_wrapper() is not None:
                 apply_cp_adapter_trainability(peft_model)
             verify_adapters_trainable(peft_model)
+            if config.world_size == 1:
+                install_fused_lora_linear()
         self._disable_inert_router_logits()
         reject_unreachable_mtp_term(
             self._top_level_model(),
@@ -564,6 +568,24 @@ class DistributedTrainerMixin(
     def _move_model_to_device(self, model, device):
         verify_no_meta_tensors(model)
         model.to(device)
+        if self.parallelism_config.stage_world_size == 1 and torch.device(device).type == "cuda":
+            frozen_media = [
+                model.get_submodule(name)
+                for name in media_module_names(model)
+                if not any(p.requires_grad for p in model.get_submodule(name).parameters())
+            ]
+            if frozen_media:
+                for sub in frozen_media:
+                    sub.to("cpu")
+                torch.cuda.empty_cache()
+
+                def _restore_media_on_image(_mod, _args, kwargs):
+                    if kwargs.get("pixel_values") is not None or kwargs.get("pixel_values_videos") is not None:
+                        for sub in frozen_media:
+                            sub.to(device)
+                        hook.remove()
+
+                hook = model.register_forward_pre_hook(_restore_media_on_image, with_kwargs=True)
 
     def _backbone_model(self) -> nn.Module:
         """``model.model``, without ``lm_head``; work covering every trainable parameter takes
