@@ -8,6 +8,86 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+import triton
+import triton.language as tl
+
+
+@triton.jit
+def _apply_u8_mask_kernel(x_ptr, m_ptr, y_ptr, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    valid = offs < n_elements
+    x = tl.load(x_ptr + offs, mask=valid, other=0.0)
+    m = tl.load(m_ptr + offs, mask=valid, other=0)
+    y = tl.where(m != 0, x, 0.0)
+    tl.store(y_ptr + offs, y.to(y_ptr.dtype.element_ty), mask=valid)
+
+
+@triton.jit
+def _masked_add1_inplace_kernel(dx_ptr, d0_ptr, m0_ptr, inv_keep, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    valid = offs < n_elements
+    dx = tl.load(dx_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    d0 = tl.load(d0_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m0 = tl.load(m0_ptr + offs, mask=valid, other=0)
+    dx = tl.where(m0 != 0, dx + d0 * inv_keep, dx)
+    tl.store(dx_ptr + offs, dx.to(dx_ptr.dtype.element_ty), mask=valid)
+
+
+@triton.jit
+def _masked_add2_inplace_kernel(dx_ptr, d0_ptr, m0_ptr, d1_ptr, m1_ptr, inv_keep, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    valid = offs < n_elements
+    dx = tl.load(dx_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    d0 = tl.load(d0_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m0 = tl.load(m0_ptr + offs, mask=valid, other=0)
+    d1 = tl.load(d1_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m1 = tl.load(m1_ptr + offs, mask=valid, other=0)
+    acc = tl.where(m0 != 0, d0, 0.0) + tl.where(m1 != 0, d1, 0.0)
+    dx = dx + acc * inv_keep
+    tl.store(dx_ptr + offs, dx.to(dx_ptr.dtype.element_ty), mask=valid)
+
+
+@triton.jit
+def _masked_add3_inplace_kernel(dx_ptr, d0_ptr, m0_ptr, d1_ptr, m1_ptr, d2_ptr, m2_ptr, inv_keep, n_elements, BLOCK: tl.constexpr):
+    pid = tl.program_id(0)
+    offs = pid * BLOCK + tl.arange(0, BLOCK)
+    valid = offs < n_elements
+    dx = tl.load(dx_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    d0 = tl.load(d0_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m0 = tl.load(m0_ptr + offs, mask=valid, other=0)
+    d1 = tl.load(d1_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m1 = tl.load(m1_ptr + offs, mask=valid, other=0)
+    d2 = tl.load(d2_ptr + offs, mask=valid, other=0.0).to(tl.float32)
+    m2 = tl.load(m2_ptr + offs, mask=valid, other=0)
+    acc = tl.where(m0 != 0, d0, 0.0) + tl.where(m1 != 0, d1, 0.0) + tl.where(m2 != 0, d2, 0.0)
+    dx = dx + acc * inv_keep
+    tl.store(dx_ptr + offs, dx.to(dx_ptr.dtype.element_ty), mask=valid)
+
+
+def triton_apply_u8_mask(x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
+    y = torch.empty_like(x)
+    n = x.numel()
+    _apply_u8_mask_kernel[(triton.cdiv(n, 2048),)](x, mask, y, n, BLOCK=2048, num_warps=8)
+    return y
+
+
+def triton_masked_add1_inplace(dx: torch.Tensor, d0: torch.Tensor, m0: torch.Tensor, inv_keep: float) -> None:
+    n = dx.numel()
+    _masked_add1_inplace_kernel[(triton.cdiv(n, 2048),)](dx, d0, m0, inv_keep, n, BLOCK=2048, num_warps=8)
+
+
+def triton_masked_add2_inplace(dx: torch.Tensor, d0: torch.Tensor, m0: torch.Tensor, d1: torch.Tensor, m1: torch.Tensor, inv_keep: float) -> None:
+    n = dx.numel()
+    _masked_add2_inplace_kernel[(triton.cdiv(n, 2048),)](dx, d0, m0, d1, m1, inv_keep, n, BLOCK=2048, num_warps=8)
+
+
+def triton_masked_add3_inplace(dx: torch.Tensor, d0: torch.Tensor, m0: torch.Tensor, d1: torch.Tensor, m1: torch.Tensor, d2: torch.Tensor, m2: torch.Tensor, inv_keep: float) -> None:
+    n = dx.numel()
+    _masked_add3_inplace_kernel[(triton.cdiv(n, 2048),)](dx, d0, m0, d1, m1, d2, m2, inv_keep, n, BLOCK=2048, num_warps=8)
+
 
 class _FusedLoraLinear(torch.autograd.Function):
     """Fuses ``base + (dropout(x) @ A.T) @ B.T * scaling`` and its backward ``dx`` via ``addmm_``."""
@@ -70,8 +150,7 @@ class _FusedLoraLinear(torch.autograd.Function):
             else:
                 inv_keep = scaling / (1.0 - dropout_p)
                 dx_lora = F.linear(dh, a_w.t())
-                dx_lora.mul_(mask).mul_(inv_keep)
-                dx.add_(dx_lora)
+                triton_masked_add1_inplace(dx, dx_lora, mask, inv_keep)
             grad_x = dx.view(*grad_out.shape[:-1], dx.shape[-1])
         if ctx.needs_input_grad[2] and ctx.has_bias:
             grad_bias = grad_2d.sum(dim=0)
@@ -80,7 +159,7 @@ class _FusedLoraLinear(torch.autograd.Function):
                 grad_a = (dh.t() @ x2d) * scaling
             else:
                 inv_keep = scaling / (1.0 - dropout_p)
-                x_drop = x2d * mask.to(x2d.dtype)
+                x_drop = triton_apply_u8_mask(x2d, mask)
                 grad_a = (dh.t() @ x_drop) * inv_keep
             if grad_a.dtype != ctx.a_dtype:
                 grad_a = grad_a.to(ctx.a_dtype)

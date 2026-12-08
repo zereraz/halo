@@ -9,6 +9,12 @@ import torch.nn as nn
 import torch.nn.functional as F
 import triton
 import triton.language as tl
+
+from halo.models.peft_lora_fused import (
+    triton_apply_u8_mask,
+    triton_masked_add2_inplace,
+    triton_masked_add3_inplace,
+)
 from triton.language.extra.libdevice import tanh
 
 from halo.kernels.fused_glu import GluCombine, is_silu_activation
@@ -185,6 +191,98 @@ class _GemmaRMSNormAddFn(torch.autograd.Function):
         )
         dw = partial_dw.sum(dim=0).to(weight.dtype)
         return dx.view(ctx.shape), grad_out, dw, None
+
+
+
+@triton.jit
+def _gemma_rms_norm_add_norm_fwd_kernel(
+    x_ptr, res_ptr, w1_ptr, w2_ptr, sum_ptr, out_ptr, rstd1_ptr, rstd2_ptr,
+    stride_x, stride_res, stride_sum, stride_out, N, eps1, eps2, BLOCK_N: tl.constexpr,
+):
+    row = tl.program_id(0).to(tl.int64)
+    cols = tl.arange(0, BLOCK_N)
+    mask = cols < N
+    x = tl.load(x_ptr + row * stride_x + cols, mask=mask, other=0.0).to(tl.float32)
+    res = tl.load(res_ptr + row * stride_res + cols, mask=mask, other=0.0).to(tl.float32)
+    var1 = tl.sum(x * x, axis=0) / N
+    rstd1 = tl.rsqrt(var1 + eps1)
+    tl.store(rstd1_ptr + row, rstd1)
+    w1 = 1.0 + tl.load(w1_ptr + cols, mask=mask, other=0.0).to(tl.float32)
+    sum_val = res + x * rstd1 * w1
+    sum_bf16 = sum_val.to(sum_ptr.dtype.element_ty)
+    tl.store(sum_ptr + row * stride_sum + cols, sum_bf16, mask=mask)
+
+    sum_f32 = sum_bf16.to(tl.float32)
+    var2 = tl.sum(sum_f32 * sum_f32, axis=0) / N
+    rstd2 = tl.rsqrt(var2 + eps2)
+    tl.store(rstd2_ptr + row, rstd2)
+    w2 = 1.0 + tl.load(w2_ptr + cols, mask=mask, other=0.0).to(tl.float32)
+    out_val = sum_f32 * rstd2 * w2
+    tl.store(out_ptr + row * stride_out + cols, out_val, mask=mask)
+
+
+@triton.jit
+def _gemma_rms_norm_bwd_nodw_add_kernel(
+    x_ptr, w_ptr, dy_ptr, add_ptr, rstd_ptr, dx_ptr,
+    stride_x, stride_dy, stride_add, stride_dx, N, BLOCK_N: tl.constexpr,
+):
+    row = tl.program_id(0).to(tl.int64)
+    cols = tl.arange(0, BLOCK_N)
+    mask = cols < N
+    w1 = 1.0 + tl.load(w_ptr + cols, mask=mask, other=0.0).to(tl.float32)
+    x = tl.load(x_ptr + row * stride_x + cols, mask=mask, other=0.0).to(tl.float32)
+    dy = tl.load(dy_ptr + row * stride_dy + cols, mask=mask, other=0.0).to(tl.float32)
+    add_v = tl.load(add_ptr + row * stride_add + cols, mask=mask, other=0.0).to(tl.float32)
+    rstd = tl.load(rstd_ptr + row)
+    x_hat = x * rstd
+    m = dy * w1
+    c = tl.sum(m * x_hat, axis=0) / N
+    dx = add_v + rstd * (m - x_hat * c)
+    tl.store(dx_ptr + row * stride_dx + cols, dx, mask=mask)
+
+
+class _GemmaRMSNormAddNormFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x: torch.Tensor, residual: torch.Tensor, w1: torch.Tensor, eps1: float, w2: torch.Tensor, eps2: float):
+        shape = x.shape
+        N = shape[-1]
+        x2d = x.reshape(-1, N).contiguous()
+        res2d = residual.reshape(-1, N).contiguous()
+        M = x2d.shape[0]
+        sum2d = torch.empty_like(x2d)
+        out2d = torch.empty_like(x2d)
+        rstd1 = torch.empty(M, device=x.device, dtype=torch.float32)
+        rstd2 = torch.empty(M, device=x.device, dtype=torch.float32)
+        block_n = triton.next_power_of_2(N)
+        _gemma_rms_norm_add_norm_fwd_kernel[(M,)](
+            x2d, res2d, w1, w2, sum2d, out2d, rstd1, rstd2,
+            x2d.stride(0), res2d.stride(0), sum2d.stride(0), out2d.stride(0),
+            N, eps1, eps2, BLOCK_N=block_n, num_warps=8,
+        )
+        ctx.save_for_backward(x2d, w1, rstd1, sum2d, w2, rstd2)
+        ctx.shape = shape
+        return sum2d.view(shape), out2d.view(shape)
+
+    @staticmethod
+    def backward(ctx, grad_sum: torch.Tensor, grad_out: torch.Tensor):
+        x2d, w1, rstd1, sum2d, w2, rstd2 = ctx.saved_tensors
+        M, N = x2d.shape
+        dy2d = grad_out.reshape(M, N).contiguous()
+        gs2d = grad_sum.reshape(M, N).contiguous()
+        dsum = torch.empty_like(x2d)
+        dx = torch.empty_like(x2d)
+        block_n = triton.next_power_of_2(N)
+        _gemma_rms_norm_bwd_nodw_add_kernel[(M,)](
+            sum2d, w2, dy2d, gs2d, rstd2, dsum,
+            sum2d.stride(0), dy2d.stride(0), gs2d.stride(0), dsum.stride(0),
+            N, BLOCK_N=block_n, num_warps=8,
+        )
+        _gemma_rms_norm_bwd_nodw_kernel[(M,)](
+            x2d, w1, dsum, rstd1, dx,
+            x2d.stride(0), dsum.stride(0), dx.stride(0),
+            N, BLOCK_N=block_n, num_warps=8,
+        )
+        return dx.view(ctx.shape), dsum.view(ctx.shape), None, None, None, None
 
 
 @triton.jit
@@ -397,12 +495,9 @@ class _FusedPackedGateUpLoRA(torch.autograd.Function):
                 dx2d.addmm_(dh_gu, a_gu, beta=1.0, alpha=scaling)
             else:
                 inv_keep = scaling / (1.0 - dropout_p)
-                dx_g = F.linear(dh_g, ag.t())
-                dx_g.mul_(mg).mul_(inv_keep)
-                dx2d.add_(dx_g)
-                dx_u = F.linear(dh_u, au.t())
-                dx_u.mul_(mu).mul_(inv_keep)
-                dx2d.add_(dx_u)
+                triton_masked_add2_inplace(
+                    dx2d, F.linear(dh_g, ag.t()), mg, F.linear(dh_u, au.t()), mu, inv_keep
+                )
             dx = dx2d.view(*grad_gu.shape[:-1], dx2d.shape[-1])
 
         da_g = da_u = db_g = db_u = None
@@ -417,12 +512,12 @@ class _FusedPackedGateUpLoRA(torch.autograd.Function):
         else:
             inv_keep = scaling / (1.0 - dropout_p)
             if ctx.needs_input_grad[2]:
-                xg = x2d * mg.to(x2d.dtype)
+                xg = triton_apply_u8_mask(x2d, mg)
                 da_g = (dh_g.t() @ xg) * inv_keep
                 if da_g.dtype != ctx.dtypes[0]:
                     da_g = da_g.to(ctx.dtypes[0])
             if ctx.needs_input_grad[4]:
-                xu = x2d * mu.to(x2d.dtype)
+                xu = triton_apply_u8_mask(x2d, mu)
                 da_u = (dh_u.t() @ xu) * inv_keep
                 if da_u.dtype != ctx.dtypes[2]:
                     da_u = da_u.to(ctx.dtypes[2])
@@ -521,10 +616,13 @@ class _FusedPackedQKVGateLoRA(torch.autograd.Function):
                 dx2d.addmm_(dh_qkv, a_qkv, beta=1.0, alpha=scaling)
             else:
                 inv_keep = scaling / (1.0 - dropout_p)
-                for dh_i, a_i, m_i in ((dh_q, aq, mq), (dh_k, ak, mk), (dh_v, av, mv)):
-                    dxi = F.linear(dh_i, a_i.t())
-                    dxi.mul_(m_i).mul_(inv_keep)
-                    dx2d.add_(dxi)
+                triton_masked_add3_inplace(
+                    dx2d,
+                    F.linear(dh_q, aq.t()), mq,
+                    F.linear(dh_k, ak.t()), mk,
+                    F.linear(dh_v, av.t()), mv,
+                    inv_keep,
+                )
             dx = dx2d.view(*grad_q.shape[:-1], dx2d.shape[-1])
 
         da_q = da_k = da_v = db_q = db_k = db_v = None
@@ -541,15 +639,15 @@ class _FusedPackedQKVGateLoRA(torch.autograd.Function):
         else:
             inv_keep = scaling / (1.0 - dropout_p)
             if ctx.needs_input_grad[2]:
-                da_q = (dh_q.t() @ (x2d * mq.to(x2d.dtype))) * inv_keep
+                da_q = (dh_q.t() @ triton_apply_u8_mask(x2d, mq)) * inv_keep
                 if da_q.dtype != ctx.dtypes[0]:
                     da_q = da_q.to(ctx.dtypes[0])
             if ctx.needs_input_grad[4]:
-                da_k = (dh_k.t() @ (x2d * mk.to(x2d.dtype))) * inv_keep
+                da_k = (dh_k.t() @ triton_apply_u8_mask(x2d, mk)) * inv_keep
                 if da_k.dtype != ctx.dtypes[2]:
                     da_k = da_k.to(ctx.dtypes[2])
             if ctx.needs_input_grad[6]:
-                da_v = (dh_v.t() @ (x2d * mv.to(x2d.dtype))) * inv_keep
+                da_v = (dh_v.t() @ triton_apply_u8_mask(x2d, mv)) * inv_keep
                 if da_v.dtype != ctx.dtypes[4]:
                     da_v = da_v.to(ctx.dtypes[4])
         if ctx.needs_input_grad[3]:
@@ -890,13 +988,30 @@ def _decoder_layer_forward(
         **kwargs,
     )
     post_attn = self.post_attention_layernorm
-    if hidden_states.is_cuda and getattr(post_attn, "weight", None) is not None and hidden_states.shape[-1] <= 8192:
-        hidden_states = _GemmaRMSNormAddFn.apply(hidden_states, residual, post_attn.weight, float(post_attn.eps))
+    pre_ffn = self.pre_feedforward_layernorm
+    if (
+        hidden_states.is_cuda
+        and getattr(post_attn, "weight", None) is not None
+        and getattr(pre_ffn, "weight", None) is not None
+        and not post_attn.weight.requires_grad
+        and not pre_ffn.weight.requires_grad
+        and hidden_states.shape[-1] <= 8192
+    ):
+        residual, hidden_states = _GemmaRMSNormAddNormFn.apply(
+            hidden_states,
+            residual,
+            post_attn.weight,
+            float(post_attn.eps),
+            pre_ffn.weight,
+            float(pre_ffn.eps),
+        )
     else:
-        hidden_states = residual + post_attn(hidden_states)
-
-    residual = hidden_states
-    hidden_states = self.pre_feedforward_layernorm(hidden_states)
+        if hidden_states.is_cuda and getattr(post_attn, "weight", None) is not None and hidden_states.shape[-1] <= 8192:
+            hidden_states = _GemmaRMSNormAddFn.apply(hidden_states, residual, post_attn.weight, float(post_attn.eps))
+        else:
+            hidden_states = residual + post_attn(hidden_states)
+        residual = hidden_states
+        hidden_states = pre_ffn(hidden_states)
     hidden_states = self.mlp(hidden_states)
     post_ff = self.post_feedforward_layernorm
     if hidden_states.is_cuda and getattr(post_ff, "weight", None) is not None and hidden_states.shape[-1] <= 8192:
