@@ -192,6 +192,10 @@ def apply_family_patches(model_config, attn_implementation: str | None) -> str |
     if model_type_matches(model_config, "zaya"):
         apply_zaya_patches()
     # Else its router matmuls fp32 hidden states against the weight the run dtype cast to bf16.
+    if model_type_matches(model_config, "qwen3"):
+        from halo.models.families.qwen3_kernels import apply_qwen3_patches
+
+        apply_qwen3_patches()
     if model_type_matches(model_config, "inkling2"):
         apply_inkling2_patches()
     # Else its residual gates, which transformers keeps in fp32, mix the residual stream in bf16 after the run dtype cast.
