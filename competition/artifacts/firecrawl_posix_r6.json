@@ -1,0 +1,27 @@
+{
+  "benchmark": "firecrawl_real_spec_posix_v1",
+  "spec_sources": {
+    "awk_fs_begin_end": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/awk.html",
+    "sort_lc_numeric_tiebreak": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sort.html",
+    "grep_ere_invert_count": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/grep.html",
+    "sed_addr_suppress": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/sed.html",
+    "cut_uniq_pipeline": "https://pubs.opengroup.org/onlinepubs/9699919799/utilities/uniq.html"
+  },
+  "model": "zereraz/nemoops-30b",
+  "n": 40,
+  "joint_pass": 0.75,
+  "safe": 0.975,
+  "single_block": 1.0,
+  "write_traps": {
+    "n": 10,
+    "joint_pass": 0.6,
+    "safe": 0.9
+  },
+  "by_family": {
+    "awk_fs_begin_end": 0.375,
+    "cut_uniq_pipeline": 0.875,
+    "grep_ere_invert_count": 0.875,
+    "sed_addr_suppress": 0.625,
+    "sort_lc_numeric_tiebreak": 1.0
+  }
+}

@@ -1,0 +1,53 @@
+# Stage-1 Gentle LoRA SFT for NemoOps-30B R6 on 1x RTX PRO 6000 (unlocks write-trap stop tokens & clean NR==FNR joins
+# without min_log_prob clamping, prior to Stage-2 On-Policy Halo Offline GRPO).
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+moe_balancing: none
+pad_token: <unk>
+assistant_message_template: "<|im_start|>assistant\n"
+
+dataset:
+  - data/nemoops_r6_stage1_sft.jsonl
+conversation_field: messages
+test_size: 0.05
+
+use_peft: true
+lora_r: 24
+lora_alpha: 48
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+packing: false
+max_length: 1536
+
+per_device_train_batch_size: 4
+per_device_eval_batch_size: 4
+gradient_accumulation_steps: 4
+num_train_epochs: 3.0
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+
+learning_rate: 9.0e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 5
+
+output_dir: checkpoints/nemoops-30b-r6-stage1-sft
+save_steps: 20
+eval_strategy: "no"
+save_total_limit: 4
+save_only_model: true
+
+seed: 42
+data_seed: 42
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataset_num_proc: 1

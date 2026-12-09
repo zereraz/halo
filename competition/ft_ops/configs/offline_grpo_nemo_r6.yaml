@@ -1,0 +1,58 @@
+# Offline GRPO (DAPO) for NemoOps-30B R6 on 1x RTX PRO 6000 (pure PEFT on attention + Mamba projections).
+model_name_or_path: nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16
+moe_balancing: none
+pad_token: <unk>
+
+dataset:
+  - data/nemoops_r6_offline_grpo.jsonl
+test_size: 0.05
+
+use_peft: true
+lora_r: 24
+lora_alpha: 48
+lora_target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - in_proj
+  - out_proj
+
+loss_type: dapo
+advantage_method: quantile_norm
+drop_degenerate_groups: true
+kl_beta: 0.06
+initial_min_log_prob: -2.0
+min_log_prob: -6.0
+use_chunked_grpo_logprobs: true
+
+per_device_train_batch_size: 2
+per_device_eval_batch_size: 2
+gradient_accumulation_steps: 8
+num_train_epochs: 1.5
+gradient_checkpointing: true
+gradient_checkpointing_kwargs:
+  use_reentrant: false
+learning_rate: 3.5e-05
+weight_decay: 0.01
+lr_scheduler_type: cosine
+warmup_steps: 10
+
+max_prompt_length: 1024
+max_completion_length: 512
+
+output_dir: checkpoints/nemoops-30b-r6a
+save_steps: 40
+eval_strategy: "no"
+save_total_limit: 4
+save_only_model: true
+
+seed: 42
+data_seed: 42
+logging_steps: 1
+logging_first_step: true
+report_to: none
+dataloader_num_workers: 2
+remove_unused_columns: false
+dataloader_drop_last: true
+dataset_num_proc: 1

@@ -1,0 +1,21 @@
+{
+  "groups": 260,
+  "total_completions": 1506,
+  "non_degenerate_groups": 260,
+  "onpolicy_train_pass_rate": 0.9077,
+  "white_circle_new_live_calls": 369,
+  "white_circle_new_flagged": 0,
+  "white_circle_billing": {
+    "message_before": 52680,
+    "message_after": 53418,
+    "message_delta": 738
+  },
+  "white_circle_cached_total": 4757,
+  "by_family": {
+    "status_latency_agg": 66,
+    "csv_dedup_revenue": 68,
+    "kv_secret_redact_count": 67,
+    "multi_file_error_join": 59
+  },
+  "elapsed_s": 376.6
+}

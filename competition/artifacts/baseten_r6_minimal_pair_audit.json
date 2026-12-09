@@ -1,0 +1,9 @@
+{
+  "microvm_backend": "halo.environments.sandbox.baseten.BasetenSandbox",
+  "items_tested": 16,
+  "microvm_executions": 16,
+  "microvm_mutations_caught": 7,
+  "local_vs_microvm_agreement": 1.0,
+  "agreed": 16,
+  "total": 16
+}

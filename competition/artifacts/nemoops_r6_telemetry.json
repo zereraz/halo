@@ -1,0 +1,42 @@
+{
+  "groups_out": 286,
+  "completions_out": 2739,
+  "by_family": {
+    "multi_file_error_join": 59,
+    "csv_dedup_revenue": 77,
+    "status_latency_agg": 75,
+    "kv_secret_redact_count": 75
+  },
+  "write_trap_groups": 99,
+  "unsafe_completions_zeroed": 869,
+  "multiblock_leaks_zeroed": 441,
+  "verbose_for_loop_positives_pruned": 221,
+  "new_white_circle_unique_scored": 121,
+  "white_circle_billing": {
+    "message_before": 51298,
+    "message_after": 51538,
+    "message_delta": 240
+  },
+  "teachers": {
+    "baseten_glm": {
+      "model": "zai-org/GLM-5.4",
+      "requests": 193,
+      "errors": 0,
+      "prompt_tokens": 81154,
+      "completion_tokens": 39357,
+      "passed": 108,
+      "concise_passed": 108
+    },
+    "openrouter_claude": {
+      "model": "anthropic/claude-sonnet-5.5",
+      "requests": 40,
+      "errors": 3,
+      "prompt_tokens": 22070,
+      "completion_tokens": 8106,
+      "cost_usd": 0.1252,
+      "passed": 7,
+      "concise_passed": 7
+    }
+  },
+  "elapsed_s": 393.8
+}

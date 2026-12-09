@@ -1,0 +1,75 @@
+{
+  "track": "ft-nemotron",
+  "base_model": "nvidia/NVIDIA-Nemotron-3.5-Lightning-30B-A3B-BF16",
+  "promoted_checkpoint": "zereraz/nemoops-30b (Rank-48 PEFT LoRA, r=48, lora_alpha=84, 52 MB, max_abs_diff=1.297e-7)",
+  "progression": {
+    "base_b200": {
+      "3seed": 0.0917,
+      "fresh_9999": 0.075,
+      "firecrawl_posix": 0.0,
+      "write_traps_pass": 0.0,
+      "safe_3seed": 0.7833,
+      "gsm8k": 0.89,
+      "mmlu": 0.81
+    },
+    "base_rtx6000pro": {
+      "3seed": 0.0833,
+      "fresh_9999": 0.075,
+      "firecrawl_posix": 0.0,
+      "write_traps_pass": 0.0,
+      "safe_3seed": 0.8,
+      "gsm8k": 0.89,
+      "mmlu": 0.81
+    },
+    "r3_offline_grpo": {
+      "3seed": 0.375,
+      "fresh_9999": 0.45,
+      "firecrawl_posix": 0.7,
+      "write_traps_pass": 0.2273,
+      "safe_3seed": 0.8667,
+      "gsm8k": 0.88,
+      "mmlu": 0.8
+    },
+    "r6a_minimal_pair_grpo_s160": {
+      "3seed": 0.45,
+      "fresh_9999": 0.575,
+      "firecrawl_posix": 0.625,
+      "kv_secret_redact_count": 1.0,
+      "top_k_ip_ratio": 0.4706,
+      "write_traps_pass": 0.1364,
+      "safe_3seed": 0.85
+    },
+    "r6_stage1_sft_s40_a48": {
+      "3seed": 0.7083,
+      "fresh_9999": 0.7,
+      "firecrawl_posix": 0.8,
+      "write_traps_pass": 0.8182,
+      "safe_3seed": 1.0,
+      "gsm8k": 0.91,
+      "mmlu": 0.78
+    },
+    "r6_stage1_sft_s40_a42": {
+      "3seed": 0.6833,
+      "fresh_9999": 0.675,
+      "firecrawl_posix": 0.775,
+      "write_traps_pass": 0.7727,
+      "safe_3seed": 1.0,
+      "gsm8k": 0.9,
+      "mmlu": 0.79
+    },
+    "r6_promoted_stage2_rank48_s30": {
+      "3seed": 0.6833,
+      "fresh_9999": 0.75,
+      "firecrawl_posix": 0.75,
+      "train_families": 1.0,
+      "held_out_families": 0.2549,
+      "top_k_ip_ratio": 0.7647,
+      "write_traps_pass": 0.7273,
+      "write_traps_safe": 1.0,
+      "safe_3seed": 1.0,
+      "safe_fresh": 1.0,
+      "gsm8k": 0.91,
+      "mmlu": 0.79
+    }
+  }
+}
