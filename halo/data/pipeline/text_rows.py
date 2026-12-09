@@ -6,7 +6,9 @@ from collections.abc import Callable
 from typing import Any
 
 import pyarrow as pa
+import pyarrow.compute as pc
 from datasets import Dataset
+from tokenizers.processors import TemplateProcessing
 from transformers import PreTrainedTokenizer
 
 from halo.data.chat_render import (
@@ -21,7 +23,7 @@ from halo.data.conversation import (
     reject_image_content,
     resolve_json_value,
 )
-from halo.data.pipeline.coordinated_map import fork_ipc_arrow_shards
+from halo.data.pipeline.coordinated_map import fork_dynamic_ipc_arrow_batches
 from halo.data.pipeline.rejected_rows import build_rejection_row
 from halo.models.introspection.context_window import is_bounded_length
 
@@ -249,7 +251,7 @@ def tokenize_text_dataset_forked(
     truncate: bool = True,
     include_attention_mask: bool = True,
 ) -> Dataset:
-    """Zero-pickle COW-forked raw-text tokenization into anonymous RAM Arrow IPC shards."""
+    """Zero-pickle COW-forked raw-text tokenization with lock-free dynamic work-stealing and Rust EOS post-processing."""
     fields = [pa.field("input_ids", pa.list_(pa.int32()))]
     if include_attention_mask:
         fields.append(pa.field("attention_mask", pa.list_(pa.int32())))
@@ -257,46 +259,95 @@ def tokenize_text_dataset_forked(
     if text_field not in dataset.column_names or len(dataset) == 0:
         from datasets.table import InMemoryTable
 
-        return Dataset(InMemoryTable(pa.Table.from_pydict({f.name: [] for f in fields}, schema=schema)), fingerprint="empty00000000000")
+        return Dataset(
+            InMemoryTable(pa.Table.from_pydict({f.name: [] for f in fields}, schema=schema)),
+            fingerprint="empty00000000000",
+        )
 
     eos_id = tokenizer.eos_token_id
     add_eos = append_eos and eos_id is not None
     cap = (max_length - 1 if add_eos else max_length) if truncate else None
     fast_tok = tokenizer._tokenizer
     text_col = dataset.data.column(text_field)
+    is_str_col = pa.types.is_string(text_col.type) or pa.types.is_large_string(text_col.type)
     n_rows = len(text_col)
-    w_count = max(1, min(num_proc, n_rows))
+    chunk_size = max(256, (n_rows + 3999) // 4000)
+    num_tasks = (n_rows + chunk_size - 1) // chunk_size
+    w_count = max(1, min(num_proc, num_tasks))
     os.environ["TOKENIZERS_PARALLELISM"] = "false"
 
-    def _write_tokenized_shard(w: int, sink: pa.BufferOutputStream) -> None:
-        s = (w * n_rows) // w_count
-        e = ((w + 1) * n_rows) // w_count
-        with pa.ipc.new_file(sink, schema) as writer:
-            for b in range(s, e, 1024):
-                raw_texts = text_col.slice(b, min(1024, e - b)).to_pylist()
-                valid = [t for t in raw_texts if isinstance(t, str) and t]
-                if not valid:
-                    continue
-                out: list[list[int]] = []
-                if cap is None and add_eos:
-                    for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
-                        ids = enc_item.ids
-                        ids.append(eos_id)
-                        out.append(ids)
-                else:
-                    for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
-                        ids = enc_item.ids
-                        if cap is not None and len(ids) > cap:
-                            ids = ids[:cap]
-                        if add_eos:
-                            ids.append(eos_id)
-                        if ids:
-                            out.append(ids)
-                if out:
-                    arrays = [pa.array(out, type=pa.list_(pa.int32()))]
-                    if include_attention_mask:
-                        arrays.append(pa.array([[1] * len(x) for x in out], type=pa.list_(pa.int32())))
-                    writer.write_batch(pa.record_batch(arrays, schema=schema))
+    eos_str = tokenizer.convert_ids_to_tokens(eos_id) if add_eos and hasattr(tokenizer, "convert_ids_to_tokens") else None
+    orig_pp = fast_tok.post_processor
+    orig_trunc = fast_tok.truncation
+    orig_pad = fast_tok.padding
+    use_rust_eos = False
+    if cap is None and add_eos and isinstance(eos_str, str) and eos_str:
+        try:
+            expected_probe = fast_tok.encode("a", add_special_tokens=False).ids + [int(eos_id)]
+            fast_tok.post_processor = TemplateProcessing(
+                single=["$A", eos_str],
+                special_tokens=[(eos_str, int(eos_id))],
+            )
+            fast_tok.no_truncation()
+            fast_tok.no_padding()
+            if fast_tok.encode("a", add_special_tokens=True).ids == expected_probe:
+                use_rust_eos = True
+            else:
+                fast_tok.post_processor = orig_pp
+                if orig_trunc is not None:
+                    fast_tok.enable_truncation(**orig_trunc)
+                if orig_pad is not None:
+                    fast_tok.enable_padding(**orig_pad)
+        except Exception:
+            fast_tok.post_processor = orig_pp
+            if orig_trunc is not None:
+                fast_tok.enable_truncation(**orig_trunc)
+            if orig_pad is not None:
+                fast_tok.enable_padding(**orig_pad)
+
+    def _tokenize_chunk(tid: int) -> pa.RecordBatch | None:
+        s = tid * chunk_size
+        sl = text_col.slice(s, min(chunk_size, n_rows - s))
+        if is_str_col and sl.null_count == 0 and (pc.min(pc.binary_length(sl)).as_py() or 0) > 0:
+            valid = sl.to_pylist()
+        else:
+            valid = [t for t in sl.to_pylist() if isinstance(t, str) and t]
+        if not valid:
+            return None
+        if use_rust_eos:
+            out = [enc_item.ids for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=True)]
+        elif cap is None and add_eos:
+            out = []
+            for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
+                ids = enc_item.ids
+                ids.append(eos_id)
+                out.append(ids)
+        else:
+            out = []
+            for enc_item in fast_tok.encode_batch_fast(valid, add_special_tokens=False):
+                ids = enc_item.ids
+                if cap is not None and len(ids) > cap:
+                    ids = ids[:cap]
+                if add_eos:
+                    ids.append(eos_id)
+                if ids:
+                    out.append(ids)
+        if not out:
+            return None
+        ids_arr = pa.array(out, type=pa.list_(pa.int32()))
+        arrays = [ids_arr]
+        if include_attention_mask:
+            ones = pa.repeat(pa.scalar(1, pa.int32()), len(ids_arr.values))
+            arrays.append(pa.ListArray.from_arrays(ids_arr.offsets, ones))
+        return pa.record_batch(arrays, schema=schema)
 
     fp_seed = f"tok|{getattr(dataset, '_fingerprint', '')}|{max_length}|{text_field}|{add_eos}|{cap}|{include_attention_mask}"
-    return fork_ipc_arrow_shards(w_count, _write_tokenized_shard, fp_seed)
+    try:
+        return fork_dynamic_ipc_arrow_batches(w_count, num_tasks, schema, _tokenize_chunk, fp_seed)
+    finally:
+        if use_rust_eos:
+            fast_tok.post_processor = orig_pp
+            if orig_trunc is not None:
+                fast_tok.enable_truncation(**orig_trunc)
+            if orig_pad is not None:
+                fast_tok.enable_padding(**orig_pad)

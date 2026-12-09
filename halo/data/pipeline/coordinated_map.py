@@ -10,12 +10,14 @@ import logging
 import mmap
 import os
 import shutil
+import struct
 import sys
 import tempfile
 import traceback
 import types
 import uuid
 import warnings
+from collections import defaultdict, deque
 from collections.abc import Callable
 from typing import Any
 
@@ -27,7 +29,7 @@ from datasets import Dataset, DatasetDict, load_from_disk
 from datasets import fingerprint as hf_fingerprint
 from datasets.table import InMemoryTable
 from multiprocess.reduction import ForkingPickler
-from trl.data_utils import _pack_bfd, _pack_wrapped
+from trl.data_utils import _pack_bfd, _pack_wrapped, _SegmentTree
 
 from halo.data.pipeline.map_cache_key import (
     map_cache_file_name,
@@ -378,50 +380,96 @@ def _make_ipc_fd(idx: int) -> int:
     return fd
 
 
-def _read_ipc_fd_table(fd: int) -> pa.Table:
-    try:
-        size = os.fstat(fd).st_size
-        mm = mmap.mmap(fd, size, access=mmap.ACCESS_READ)
-        with pa.ipc.open_file(pa.py_buffer(mm)) as reader:
-            return reader.read_all()
-    finally:
-        os.close(fd)
-
-
-def fork_ipc_arrow_shards(
-    num_shards: int,
-    write_shard_fn: Callable[[int, pa.BufferOutputStream], None],
+def fork_dynamic_ipc_arrow_batches(
+    num_workers: int,
+    num_tasks: int,
+    empty_schema: pa.Schema | None,
+    run_task_fn: Callable[[int], pa.RecordBatch | pa.Table | None],
     fingerprint_seed: str,
 ) -> Dataset:
-    """Run ``write_shard_fn(shard_idx, sink)`` across COW-forked workers into anonymous RAM IPC files and mmap back."""
-    fds = [_make_ipc_fd(w) for w in range(num_shards)]
+    """Lock-free OS-pipe dynamic work-stealing across COW-forked workers into anonymous RAM IPC files, mmapped zero-copy."""
+    w_count = max(1, min(num_workers, num_tasks))
+    payload = struct.pack(f"<{num_tasks}I", *range(num_tasks))
+    q_r, q_w = os.pipe()
+    if len(payload) <= 16384:
+        os.write(q_w, payload)
+        os.close(q_w)
+        q_w = -1
+
+    data_fds = [_make_ipc_fd(w * 2) for w in range(w_count)]
+    idx_fds = [_make_ipc_fd(w * 2 + 1) for w in range(w_count)]
     pids: list[int] = []
     with warnings.catch_warnings():
         warnings.filterwarnings("ignore", category=DeprecationWarning)
-        for w in range(num_shards):
+        for w in range(w_count):
             pid = os.fork()
             if pid == 0:
                 gc.disable()
-                my_fd = fds[w]
-                for idx, other_fd in enumerate(fds):
+                if q_w >= 0:
+                    os.close(q_w)
+                my_dfd, my_ifd = data_fds[w], idx_fds[w]
+                for idx in range(w_count):
                     if idx != w:
-                        os.close(other_fd)
+                        os.close(data_fds[idx])
+                        os.close(idx_fds[idx])
                 exit_code = 0
                 try:
                     sink = pa.BufferOutputStream()
-                    write_shard_fn(w, sink)
-                    view = memoryview(sink.getvalue())
-                    pos = 0
-                    while pos < len(view):
-                        pos += os.write(my_fd, view[pos:])
+                    writer: pa.ipc.RecordBatchFileWriter | None = None
+                    tids_done = bytearray()
+                    try:
+                        while True:
+                            buf = os.read(q_r, 4)
+                            while 0 < len(buf) < 4:
+                                more = os.read(q_r, 4 - len(buf))
+                                if not more:
+                                    break
+                                buf += more
+                            if len(buf) < 4:
+                                break
+                            tid = struct.unpack("<I", buf)[0]
+                            out = run_task_fn(tid)
+                            if out is None or out.num_rows == 0:
+                                continue
+                            batches = (
+                                [out]
+                                if isinstance(out, pa.RecordBatch)
+                                else out.combine_chunks().to_batches(max_chunksize=None)
+                            )
+                            if not batches:
+                                continue
+                            if writer is None:
+                                writer = pa.ipc.new_file(sink, batches[0].schema)
+                            for b in batches:
+                                writer.write_batch(b)
+                                tids_done.extend(buf)
+                    finally:
+                        if writer is not None:
+                            writer.close()
+                    if tids_done:
+                        view = memoryview(sink.getvalue())
+                        pos = 0
+                        while pos < len(view):
+                            pos += os.write(my_dfd, view[pos:])
+                        os.write(my_ifd, bytes(tids_done))
                 except BaseException:
                     traceback.print_exc(file=sys.stderr)
                     sys.stderr.flush()
                     exit_code = 1
                 finally:
-                    os.close(my_fd)
+                    os.close(q_r)
+                    os.close(my_dfd)
+                    os.close(my_ifd)
                     os._exit(exit_code)
             pids.append(pid)
+    os.close(q_r)
+    if q_w >= 0:
+        with contextlib.suppress(BrokenPipeError):
+            p_view = memoryview(payload)
+            p_pos = 0
+            while p_pos < len(p_view):
+                p_pos += os.write(q_w, p_view[p_pos : p_pos + 16384])
+        os.close(q_w)
 
     failed_status = 0
     for pid in pids:
@@ -429,15 +477,93 @@ def fork_ipc_arrow_shards(
         if status != 0 and failed_status == 0:
             failed_status = status
     if failed_status != 0:
-        for fd in fds:
-            os.close(fd)
+        for w in range(w_count):
+            os.close(data_fds[w])
+            os.close(idx_fds[w])
         raise RuntimeError(f"Forked dataset worker exited with status {failed_status}")
 
-    tables = [_read_ipc_fd_table(fd) for fd in fds]
-    non_empty = [t for t in tables if t.num_rows > 0]
-    merged = pa.concat_tables(non_empty) if non_empty else tables[0]
+    ordered_batches: list[tuple[int, int, pa.RecordBatch]] = []
+    seq = 0
+    for w in range(w_count):
+        try:
+            i_size = os.fstat(idx_fds[w]).st_size
+            if i_size > 0:
+                d_size = os.fstat(data_fds[w]).st_size
+                tids = np.frombuffer(os.pread(idx_fds[w], i_size, 0), dtype="<u4")
+                mm = mmap.mmap(data_fds[w], d_size, access=mmap.ACCESS_READ)
+                reader = pa.ipc.open_file(pa.py_buffer(mm))
+                for local_i, tid in enumerate(tids):
+                    ordered_batches.append((int(tid), seq, reader.get_batch(local_i)))
+                    seq += 1
+        finally:
+            os.close(data_fds[w])
+            os.close(idx_fds[w])
+
+    if ordered_batches:
+        ordered_batches.sort(key=lambda item: (item[0], item[1]))
+        merged = pa.Table.from_batches([b for _, _, b in ordered_batches])
+    else:
+        assert empty_schema is not None
+        merged = pa.Table.from_pydict({f.name: [] for f in empty_schema}, schema=empty_schema)
     fp = hashlib.md5(fingerprint_seed.encode()).hexdigest()[:16]
     return Dataset(InMemoryTable(merged), fingerprint=fp)
+
+
+def _fast_pack_bfd_truncate(examples: pa.Table, seq_length: int) -> pa.Table:
+    """Bit-exact fast path for single-column ``_pack_bfd(..., on_seq_length_overflow='truncate')`` skipping no-op copies."""
+    if len(examples.column_names) != 1:
+        return _pack_bfd(examples, seq_length=seq_length, on_seq_length_overflow="truncate")
+    col = examples.column(0).combine_chunks()
+    if len(col) == 0:
+        return _pack_bfd(examples, seq_length=seq_length, on_seq_length_overflow="truncate")
+    lengths = pc.list_value_length(col)
+    if (pc.min(lengths).as_py() or 0) <= 0:
+        mask = pc.greater(lengths, 0)
+        col = pc.filter(col, mask)
+        if isinstance(col, pa.ChunkedArray):
+            col = col.combine_chunks()
+        lengths = pc.list_value_length(col)
+        if len(col) == 0:
+            return _pack_bfd(examples, seq_length=seq_length, on_seq_length_overflow="truncate")
+    if (pc.max(lengths).as_py() or 0) > seq_length:
+        col = pc.list_slice(col, 0, seq_length)
+        if isinstance(col, pa.ChunkedArray):
+            col = col.combine_chunks()
+        lengths = pc.list_value_length(col)
+
+    ids = np.arange(len(col))
+    sorted_struct = pc.make_struct(lengths, ids).sort("descending", by=0)
+    segment_tree = _SegmentTree(seq_length)
+    segment_tree.add(seq_length)
+    space_to_bin: dict[int, deque] = defaultdict(deque)
+    bins: list[dict] = []
+    for length, idx in zip(sorted_struct.field(0).to_numpy(), sorted_struct.field(1).to_numpy(), strict=True):
+        space = segment_tree.search(length)
+        if space < seq_length:
+            b = space_to_bin[space].popleft()
+        else:
+            b = {"ids": [], "length": 0}
+            bins.append(b)
+        b["ids"].append(idx)
+        b["length"] += length
+        if space < seq_length and not space_to_bin[space]:
+            segment_tree.remove(space)
+        space = space - length
+        space_to_bin[space].append(b)
+        if space > 0:
+            segment_tree.add(space)
+
+    take_idx = np.fromiter((id_ for b in bins for id_ in b["ids"]), dtype=np.int32)
+    taken = pc.take(col, pa.array(take_idx))
+    if isinstance(taken, pa.ChunkedArray):
+        taken = taken.combine_chunks()
+    offset_dtype = taken.offsets.type.to_pandas_dtype()
+    bin_offsets = np.cumsum([0] + [b["length"] for b in bins], dtype=offset_dtype)
+    packed_col = type(taken).from_arrays(pa.array(bin_offsets), taken.values)
+    taken_lens = pa.array(lengths.to_numpy()[take_idx], type=lengths.type)
+    len_offsets = np.cumsum([0] + [len(b["ids"]) for b in bins], dtype=np.int32)
+    seq_lengths_col = pa.ListArray.from_arrays(pa.array(len_offsets), taken_lens)
+    return pa.Table.from_arrays([packed_col, seq_lengths_col], names=[examples.column_names[0], "seq_lengths"])
 
 
 def coordinated_dataset_transform(
@@ -538,18 +664,13 @@ def coordinated_pack(
         n_rows = len(arrow_table)
         starts = list(range(0, n_rows, _PACK_BATCH_ROWS))
         w_count = max(1, min(num_proc, len(starts)))
-        packer = _TRL_PACKERS[strategy]
+        packer = _fast_pack_bfd_truncate if strategy == "bfd" else _TRL_PACKERS[strategy]
 
-        def _write_packed_shard(w: int, sink: pa.BufferOutputStream) -> None:
-            s_idx = (w * len(starts)) // w_count
-            e_idx = ((w + 1) * len(starts)) // w_count
-            packed_tbl = pa.concat_tables(
-                [packer(arrow_table.slice(st, min(_PACK_BATCH_ROWS, n_rows - st)), seq_length) for st in starts[s_idx:e_idx]]
-            )
-            with pa.ipc.new_file(sink, packed_tbl.schema) as writer:
-                writer.write_table(packed_tbl)
+        def _pack_one_batch(tid: int) -> pa.Table:
+            st = starts[tid]
+            return packer(arrow_table.slice(st, min(_PACK_BATCH_ROWS, n_rows - st)), seq_length)
 
-        packed = fork_ipc_arrow_shards(w_count, _write_packed_shard, f"pack|{cache_file_name}")
+        packed = fork_dynamic_ipc_arrow_batches(w_count, len(starts), None, _pack_one_batch, f"pack|{cache_file_name}")
         stamp_cache_key(packed, cache_file_name)
     else:
         # Workers split the map's input contiguously at any boundary, so its rows are the batches, never the documents.

@@ -1,6 +1,7 @@
 """The offline preparation tool's run around the bake, behind ``scripts/before_training/prepare_dataset.py``:
 arguments, input, staging and the publish to a local path, S3 or the Hub."""
 
+import concurrent.futures
 import contextlib
 import hashlib
 import logging
@@ -35,6 +36,7 @@ from halo.data.sources.paths import (
     parse_s3_uri,
 )
 from halo.data.sources.s3_client import S3Client
+from halo.data.vlm_detection import VLM_IMAGE_COLUMNS
 from halo.data.vlm_render import apply_image_pixel_bounds
 from halo.hardware import available_cpu_count
 from halo.model_loading.tokenizer_setup import adopt_tokenizer_chat_template, resolve_tokenizer, set_run_chat_template
@@ -116,15 +118,29 @@ def load_vlm_processor(config: PreprocessingConfig):
     return processor
 
 
-def load_input_dataset(args: PrepareDatasetArguments) -> DatasetDict:
+def load_input_dataset(args: PrepareDatasetArguments, config: PreprocessingConfig | None = None) -> DatasetDict:
     """A DatasetDict with a ``train`` split, its test split cut by ``test_size`` when set."""
     logger.info(f"Loading dataset from {args.input}")
 
     source_type, _bucket, key = parse_dataset_source(args.input)
     if source_type == "local" and data_file_builder(key) == "parquet" and os.path.isfile(key):
         st = os.stat(key)
-        fp = hashlib.md5(f"parquet:{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}".encode()).hexdigest()[:16]
-        dataset: Dataset | DatasetDict = Dataset(InMemoryTable(pq.read_table(key, memory_map=True)), fingerprint=fp)
+        columns: list[str] | None = None
+        if config is not None:
+            wanted = {
+                config.text_field if config.mode == "text" else config.conversation_field,
+                *(getattr(config, knob, None) for knob in TEMPLATE_COLUMN_KNOBS),
+                config.images_field,
+                *VLM_IMAGE_COLUMNS,
+            }
+            schema_names = pq.read_schema(key).names
+            projected = [col for col in schema_names if col in wanted]
+            if projected:
+                columns = projected
+        col_tag = ",".join(columns) if columns is not None else "*"
+        fp = hashlib.md5(f"parquet:{os.path.abspath(key)}:{st.st_size}:{st.st_mtime_ns}:{col_tag}".encode()).hexdigest()[:16]
+        table = pq.read_table(key, columns=columns, memory_map=False, pre_buffer=True)
+        dataset: Dataset | DatasetDict = Dataset(InMemoryTable(table), fingerprint=fp)
     else:
         dataset = load_dataset_from_source(args.input)
 
@@ -359,8 +375,15 @@ def run_dataset_preparation(args: PrepareDatasetArguments, config: Preprocessing
             staged = stage_local_output(destination, args.overwrite)
         else:
             staged = stage_remote_output(output_type, output_key, scratch, args)
-        tokenizer_or_processor = load_vlm_processor(config) if config.is_vlm else load_tokenizer(config)
-        dataset = load_input_dataset(args)
+        if config.is_vlm:
+            tokenizer_or_processor = load_vlm_processor(config)
+            dataset = load_input_dataset(args, config)
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+                tok_future = pool.submit(load_tokenizer, config)
+                ds_future = pool.submit(load_input_dataset, args, config)
+                tokenizer_or_processor = tok_future.result()
+                dataset = ds_future.result()
         require_declared_columns(dataset, config, args.input)
         try:
             bake(dataset, tokenizer_or_processor, config, staged, scratch)
