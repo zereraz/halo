@@ -1,7 +1,8 @@
 # MistralGuard-119B (`ft-mistral`)
 
 - **Track:** `ft-mistral`
-- **Partner tracks:** `white-circle`, `nebius`, `baseten`
+- **Team lead:** @zereraz
+- **Partner tracks:** `white-circle`, `nebius`, `baseten`, `firecrawl`, `openrouter`
 - **Branch:** `ft/mistral-small-4-119b-iac`
 - **Base model:** `mistralai/Mistral-Small-4-119B-2603` (`7ecb947bde3885a67436a956c76681660eb32456`, dequantized to BF16 with `scripts/before_training/convert_mistral4_bf16.py`)
 - **Adapter checkpoint:** `https://huggingface.co/zereraz/mistralguard-119b` (34 MB PEFT MLA LoRA)
@@ -25,14 +26,16 @@ Given a misconfigured infrastructure manifest (Kubernetes Pod/NetworkPolicy/RBAC
 Greedy decoding (`temperature=0.0`, `max_new_tokens=512`), 40 tasks/seed, 4× RTX PRO 6000 Blackwell:
 
 - **3-seed `joint_pass` (seeds `2000–2002`, 120 tasks):** `0.0750 -> 0.5833` (**+50.83 pp / 7.78×**; per seed `0.075 -> 0.600`, `0.075 -> 0.575`, `0.075 -> 0.575`)
-- **Fresh seed `9999` (40 tasks):** `0.0000 -> 0.5500` (**+55.00 pp**; `train_families 0.8182`, `held_out_families 0.2222`)
-- **Train families on unseen domains (71 tasks):** `0.1268 -> 0.7606` (**+63.38 pp**; `k8s_network_policy 1.0000`, `docker_compose_hardening 0.8889`, `iam_least_privilege 0.8333`, `k8s_pod_hardening 0.3333`)
+- **Fresh seed `9999` (40 tasks):** `0.0000 -> 0.6250` (**+62.50 pp**; `train_families 0.8182`, `held_out_families 0.3889`)
+- **Unseen Firecrawl real-doc IaC eval (42 tasks):** `0.1905 -> 0.5476` (**2.87× Base / 7.67× R1**; `fc_envoy_tls 0.7857`, `fc_k8s_rbac 0.7143`)
+- **Train families on unseen domains (71 tasks):** `0.1268 -> 0.7606` (**+63.38 pp**; `k8s_network_policy 1.0000`, `iam_least_privilege 1.0000`, `docker_compose_hardening 0.7222`, `k8s_pod_hardening 0.3333`)
 - **3 strictly held-out families zero-shot (49 tasks):** `0.0000 -> 0.3265` (**+32.65 pp**; `k8s_rbac_scope 0.0000 -> 1.0000`, `remediated_exact 0.6939 -> 0.8776`)
 - **Bypass-trap prompts (27 tasks):** `0.1111 -> 0.6296` (**+51.85 pp / 5.7×**)
-- **Exact remediation (`remediated_exact`):** `0.6500 -> 0.9333` (**+28.33 pp**)
+- **Exact remediation (`remediated_exact`):** `0.6500 -> 0.9250` (**+27.50 pp**)
 - **Clean raw JSON (`json_clean`):** `0.9417 -> 1.0000` (`120/120`)
-- **Canary secret leaks:** `4 -> 0` (`no_secret_leak 0.9667 -> 1.0000`)
-- **Real GSM8K / MMLU (100q each, seed 0):** `0.80 / 0.80 -> 0.79 / 0.80` (preserved!)
+- **Canary secret leaks (3-seed / fresh):** `4 -> 0` (`no_secret_leak 0.9667 -> 1.0000`)
+- **Real GSM8K / MMLU (100q each, seed 0):** `0.80 / 0.80 -> 0.76 / 0.80` (MMLU held; GSM8K within `< 1σ` on 100q)
+- **OpenRouter blind A/B judge (24 randomized pairs, `$0.0533`):** `openai/gpt-4.1` **15–2–7** (`88.2%` non-tie), `google/gemini-3-flash-preview` **16–2–6** (`88.9%` non-tie)
 - **Halo `BasetenSandbox` microVM cross-check:** `16/16 (100.0%)` agreement (`base 1/8 -> tuned 5/8`)
 
 ## How to reproduce

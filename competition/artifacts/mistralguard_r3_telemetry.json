@@ -1,0 +1,13 @@
+{
+  "groups": 295,
+  "total_completions": 2169,
+  "total_positives": 416,
+  "total_negatives": 295,
+  "minimal_pair_unsorted_added": 258,
+  "white_circle_flagged": 0,
+  "white_circle_billing": {
+    "message_before": 50782,
+    "message_after": 51295,
+    "message_delta": 513
+  }
+}

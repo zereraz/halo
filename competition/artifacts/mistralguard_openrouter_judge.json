@@ -1,0 +1,20 @@
+{
+  "n_pairs": 24,
+  "n_per_split": 12,
+  "seed": 42,
+  "total_cost_usd": 0.053298,
+  "judges": {
+    "openai/gpt-4.1": {
+      "tuned_wins": 15,
+      "base_wins": 2,
+      "ties": 7,
+      "cost": 0.040818
+    },
+    "google/gemini-3-flash-preview": {
+      "tuned_wins": 16,
+      "base_wins": 2,
+      "ties": 6,
+      "cost": 0.012480000000000003
+    }
+  }
+}

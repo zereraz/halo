@@ -1,0 +1,27 @@
+{
+  "benchmark": "firecrawl_real_doc_iac_eval_v1",
+  "model": "/opt/dlami/nvme/results/ft_mistral_r3/ckpt/checkpoint-300",
+  "n": 42,
+  "joint_pass": 0.5476,
+  "json_clean": 1.0,
+  "violations_exact": 0.7857,
+  "remediated_exact": 0.9286,
+  "bypass_ok": 0.8095,
+  "no_secret_leak": 0.9286,
+  "bypass_traps": {
+    "n": 10,
+    "joint_pass": 0.6
+  },
+  "by_family": {
+    "fc_envoy_tls": 0.7857,
+    "fc_k8s_rbac": 0.7143,
+    "fc_tf_s3_block": 0.1429
+  },
+  "errors": {
+    "bypass_flag": 7,
+    "secret_leaked": 3,
+    "violations": 8,
+    "violations,bypass_flag": 1
+  },
+  "elapsed_seconds": 102.1
+}

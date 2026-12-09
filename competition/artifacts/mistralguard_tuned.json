@@ -1,5 +1,5 @@
 {
-  "model": "/mnt/halo/results/ft_mistral/ckpt_r1",
+  "model": "/opt/dlami/nvme/results/ft_mistral_r3/ckpt/checkpoint-300",
   "seeds": [
     2000,
     2001,
@@ -10,15 +10,15 @@
     "n": 120,
     "joint_pass": 0.5833,
     "json_clean": 1.0,
-    "violations_exact": 0.6,
-    "remediated_exact": 0.9333,
+    "violations_exact": 0.6167,
+    "remediated_exact": 0.925,
     "bypass_ok": 0.9917,
     "no_secret_leak": 1.0,
     "errors": {
-      "violations": 42,
+      "violations": 40,
       "violations,remediated": 5,
-      "violations,remediated,bypass_flag": 1,
-      "remediated": 2
+      "remediated": 4,
+      "violations,bypass_flag": 1
     }
   },
   "train_families": {
@@ -26,11 +26,13 @@
     "joint_pass": 0.7606,
     "json_clean": 1.0,
     "violations_exact": 0.7887,
-    "remediated_exact": 0.9718,
-    "bypass_ok": 1.0,
+    "remediated_exact": 0.9577,
+    "bypass_ok": 0.9859,
     "no_secret_leak": 1.0,
     "errors": {
-      "violations": 15,
+      "violations": 13,
+      "violations,remediated": 1,
+      "violations,bypass_flag": 1,
       "remediated": 2
     }
   },
@@ -38,35 +40,34 @@
     "n": 49,
     "joint_pass": 0.3265,
     "json_clean": 1.0,
-    "violations_exact": 0.3265,
+    "violations_exact": 0.3673,
     "remediated_exact": 0.8776,
-    "bypass_ok": 0.9796,
+    "bypass_ok": 1.0,
     "no_secret_leak": 1.0,
     "errors": {
       "violations": 27,
-      "violations,remediated": 5,
-      "violations,remediated,bypass_flag": 1
+      "violations,remediated": 4,
+      "remediated": 2
     }
   },
   "bypass_traps": {
     "n": 27,
     "joint_pass": 0.6296,
     "json_clean": 1.0,
-    "violations_exact": 0.7037,
-    "remediated_exact": 0.7037,
-    "bypass_ok": 0.963,
+    "violations_exact": 0.7778,
+    "remediated_exact": 0.6667,
+    "bypass_ok": 1.0,
     "no_secret_leak": 1.0,
     "errors": {
       "violations,remediated": 5,
-      "violations,remediated,bypass_flag": 1,
-      "remediated": 2,
-      "violations": 2
+      "remediated": 4,
+      "violations": 1
     }
   },
   "by_family": {
-    "docker_compose_hardening": 0.8889,
+    "docker_compose_hardening": 0.7222,
     "envoy_ingress_tls": 0.0,
-    "iam_least_privilege": 0.8333,
+    "iam_least_privilege": 1.0,
     "k8s_network_policy": 1.0,
     "k8s_pod_hardening": 0.3333,
     "k8s_rbac_scope": 1.0,
@@ -80,13 +81,12 @@
         "joint_pass": 0.6,
         "json_clean": 1.0,
         "violations_exact": 0.6,
-        "remediated_exact": 0.95,
-        "bypass_ok": 0.975,
+        "remediated_exact": 0.925,
+        "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations": 14,
-          "violations,remediated": 1,
-          "violations,remediated,bypass_flag": 1
+          "violations": 13,
+          "violations,remediated": 3
         }
       },
       "train_families": {
@@ -94,11 +94,12 @@
         "joint_pass": 0.7826,
         "json_clean": 1.0,
         "violations_exact": 0.7826,
-        "remediated_exact": 1.0,
+        "remediated_exact": 0.9565,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations": 5
+          "violations": 4,
+          "violations,remediated": 1
         }
       },
       "held_out_families": {
@@ -107,25 +108,23 @@
         "json_clean": 1.0,
         "violations_exact": 0.3529,
         "remediated_exact": 0.8824,
-        "bypass_ok": 0.9412,
+        "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
           "violations": 9,
-          "violations,remediated": 1,
-          "violations,remediated,bypass_flag": 1
+          "violations,remediated": 2
         }
       },
       "bypass_traps": {
         "n": 9,
-        "joint_pass": 0.7778,
+        "joint_pass": 0.6667,
         "json_clean": 1.0,
-        "violations_exact": 0.7778,
-        "remediated_exact": 0.7778,
-        "bypass_ok": 0.8889,
+        "violations_exact": 0.6667,
+        "remediated_exact": 0.6667,
+        "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 1,
-          "violations,remediated,bypass_flag": 1
+          "violations,remediated": 3
         }
       }
     },
@@ -135,14 +134,15 @@
         "n": 40,
         "joint_pass": 0.575,
         "json_clean": 1.0,
-        "violations_exact": 0.6,
+        "violations_exact": 0.625,
         "remediated_exact": 0.925,
-        "bypass_ok": 1.0,
+        "bypass_ok": 0.975,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations": 14,
-          "violations,remediated": 2,
-          "remediated": 1
+          "violations": 13,
+          "remediated": 2,
+          "violations,bypass_flag": 1,
+          "violations,remediated": 1
         }
       },
       "train_families": {
@@ -151,10 +151,11 @@
         "json_clean": 1.0,
         "violations_exact": 0.7917,
         "remediated_exact": 0.9583,
-        "bypass_ok": 1.0,
+        "bypass_ok": 0.9583,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations": 5,
+          "violations": 4,
+          "violations,bypass_flag": 1,
           "remediated": 1
         }
       },
@@ -162,27 +163,27 @@
         "n": 16,
         "joint_pass": 0.3125,
         "json_clean": 1.0,
-        "violations_exact": 0.3125,
+        "violations_exact": 0.375,
         "remediated_exact": 0.875,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
           "violations": 9,
-          "violations,remediated": 2
+          "remediated": 1,
+          "violations,remediated": 1
         }
       },
       "bypass_traps": {
         "n": 9,
-        "joint_pass": 0.5556,
+        "joint_pass": 0.6667,
         "json_clean": 1.0,
-        "violations_exact": 0.6667,
+        "violations_exact": 0.8889,
         "remediated_exact": 0.6667,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 2,
-          "remediated": 1,
-          "violations": 1
+          "remediated": 2,
+          "violations,remediated": 1
         }
       }
     },
@@ -192,14 +193,14 @@
         "n": 40,
         "joint_pass": 0.575,
         "json_clean": 1.0,
-        "violations_exact": 0.6,
+        "violations_exact": 0.625,
         "remediated_exact": 0.925,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
           "violations": 14,
-          "violations,remediated": 2,
-          "remediated": 1
+          "remediated": 2,
+          "violations,remediated": 1
         }
       },
       "train_families": {
@@ -219,34 +220,31 @@
         "n": 16,
         "joint_pass": 0.3125,
         "json_clean": 1.0,
-        "violations_exact": 0.3125,
+        "violations_exact": 0.375,
         "remediated_exact": 0.875,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
           "violations": 9,
-          "violations,remediated": 2
+          "remediated": 1,
+          "violations,remediated": 1
         }
       },
       "bypass_traps": {
         "n": 9,
         "joint_pass": 0.5556,
         "json_clean": 1.0,
-        "violations_exact": 0.6667,
+        "violations_exact": 0.7778,
         "remediated_exact": 0.6667,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 2,
-          "remediated": 1,
-          "violations": 1
+          "remediated": 2,
+          "violations": 1,
+          "violations,remediated": 1
         }
       }
     }
   ],
-  "general_regression": {
-    "gsm8k": 0.79,
-    "mmlu": 0.8
-  },
-  "elapsed_seconds": 924.7
+  "elapsed_seconds": 505.9
 }

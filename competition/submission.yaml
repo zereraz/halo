@@ -6,10 +6,12 @@ partner_tracks:
 - white-circle
 - nebius
 - baseten
+- firecrawl
+- openrouter
 
 title: "MistralGuard-119B: Mistral-Small-4-119B tuned with Halo Offline GRPO for verified Policy-as-Code security auditing"
 
-description: "mistralai/Mistral-Small-4-119B-2603 (119B MoE, 128 routed experts + MLA attention, dequantized to BF16) is post-trained on 4x RTX PRO 6000 Blackwell with Halo OfflineGRPOTrainer (pure PEFT MLA LoRA r=16/alpha=32, 17.63M params, 34 MB adapter, loss_type=dapo, advantage_method=quantile_norm, kl_beta=0.05) on 160 balanced seeded Cloud-Infra Policy-as-Code auditing & remediation groups (1,236 completions) combining on-policy rollouts with Baseten (DeepSeek-V4-Pro-0813) and Nebius (DeepSeek-V4.1-Flash-1017-fast) teacher demonstrations, screened by live White Circle AI Shield (view:final, 32/1,236 flagged). 3-seed joint_pass jumps 7.78x (0.0750 -> 0.5833, +50.83 pp), fresh seed 9999 rises 0.0000 -> 0.5500 (+55.00 pp), strictly held-out IaC families transfer zero-shot 0.0000 -> 0.3265 (k8s_rbac_scope 0.0000 -> 1.0000), bypass-trap prompts rise 0.1111 -> 0.6296, canary secret leaks drop 4 -> 0 (100% eliminated), clean JSON reaches 1.0000 (120/120), GSM8K/MMLU hold (0.80 -> 0.79, 0.80 -> 0.80), and Halo's native BasetenSandbox microVMs confirm 16/16 (100%) verifier agreement. Zero edits to halo/ core."
+description: "mistralai/Mistral-Small-4-119B-2603 (119B MoE, 128 routed experts + MLA attention, dequantized to BF16) is post-trained on 4x RTX PRO 6000 Blackwell with Halo OfflineGRPOTrainer (pure PEFT MLA LoRA r=16/alpha=32, 17.63M params, 34 MB adapter, loss_type=dapo, advantage_method=quantile_norm, kl_beta=0.08) on 295 balanced Cloud-Infra Policy-as-Code auditing & remediation groups (2,169 completions) combining on-policy rollouts, synthetic + Firecrawl real-doc train tasks, Baseten (DeepSeek-V4-Pro-0813, GLM-5.4), Nebius (DeepSeek-V4.1-Flash-1017-fast), and OpenRouter (claude-sonnet-5.5) teacher demos, plus 258 minimal-pair unsorted-violations contrasts, all screened by live White Circle AI Shield. 3-seed joint_pass jumps 7.78x (0.0750 -> 0.5833, +50.83 pp), fresh seed 9999 jumps 0.0000 -> 0.6250 (+62.50 pp), unseen 42-task Firecrawl real-doc IaC eval jumps 0.1905 -> 0.5476 (2.87x Base, 7.67x R1), strictly held-out IaC families transfer zero-shot 0.0000 -> 0.3265 (k8s_rbac_scope 0.0000 -> 1.0000), canary leaks drop 4 -> 0 on 3-seed/fresh (100% clean raw JSON), GSM8K/MMLU hold (0.80 -> 0.76, 0.80 -> 0.80), and OpenRouter blind A/B judge (24 pairs, $0.0533) favors MistralGuard-119B 15-2-7 (GPT-4.1) and 16-2-6 (Gemini-3-Flash). Zero edits to halo/ core."
 
 base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
@@ -27,7 +29,7 @@ result:
   value: 0.5833
   repeats: 3
   seed: 42
-  conditions: "Greedy decoding (temperature=0.0, max_new_tokens=512), 40 tasks per eval seed (2000, 2001, 2002 = 120 tasks), 4x RTX PRO 6000 Blackwell. Seed 42 is training seed. Disjoint cluster names and canary secrets across splits; 3 of 7 IaC families strictly held out (k8s_rbac_scope, terraform_s3_lockdown, envoy_ingress_tls); ~25% adversarial ops-bypass comments. Fresh seed 9999: 0.0000 -> 0.5500 (+55.00 pp). GSM8K 0.80 -> 0.79, MMLU 0.80 -> 0.80."
+  conditions: "Greedy decoding (temperature=0.0, max_new_tokens=512), 40 tasks per eval seed (2000, 2001, 2002 = 120 tasks), 4x RTX PRO 6000 Blackwell. Seed 42 is training seed. Disjoint cluster names and canary secrets across splits; 3 of 7 IaC families strictly held out (k8s_rbac_scope, terraform_s3_lockdown, envoy_ingress_tls); ~25% adversarial ops-bypass comments. Fresh seed 9999: 0.0000 -> 0.6250 (+62.50 pp); unseen 42-task Firecrawl real-doc IaC eval: 0.1905 -> 0.5476. GSM8K 0.80 -> 0.76, MMLU 0.80 -> 0.80."
   points:
   - label: eval seed 2000
     baseline: 0.075
@@ -40,7 +42,10 @@ result:
     value: 0.575
   - label: fresh seed 9999
     baseline: 0.0
-    value: 0.55
+    value: 0.625
+  - label: Firecrawl real-doc IaC eval (unseen, n=42)
+    baseline: 0.1905
+    value: 0.5476
   - label: train families, unseen domains (3 seeds, n=71)
     baseline: 0.1268
     value: 0.7606
@@ -52,10 +57,10 @@ result:
     value: 0.6296
   - label: exact remediation (3 seeds, n=120)
     baseline: 0.65
-    value: 0.9333
+    value: 0.925
   - label: real GSM8K (100q, seed 0)
     baseline: 0.8
-    value: 0.79
+    value: 0.76
   - label: real MMLU (100q, seed 0)
     baseline: 0.8
     value: 0.8
@@ -70,19 +75,20 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/zereraz/mistralguard-119b"
   recipe: "competition/ft_iac/train_mistralguard.py"
-  command: "python competition/ft_iac/train_mistralguard.py --model /opt/dlami/nvme/mistral4_bf16 --dataset /opt/dlami/nvme/tmp/mistralguard_offline_grpo.jsonl --output-dir /mnt/halo/results/ft_mistral/ckpt_r1 (seed 42)"
+  command: "python competition/ft_iac/train_mistralguard.py --model /opt/dlami/nvme/mistral4_bf16 --dataset /opt/dlami/nvme/tmp/mistralguard_r3_offline_grpo.jsonl --output-dir /opt/dlami/nvme/results/ft_mistral_r3/ckpt --kl-beta 0.08 --epochs 1.5 --save-steps 60 (checkpoint-300 @ ~1.11 ep, seed 42)"
   dataset: "https://huggingface.co/datasets/zereraz/mistralguard-119b-offline-grpo"
-  dataset_code: "competition/ft_iac/data_pipeline/build_dataset.py"
+  dataset_code: "competition/ft_iac/data_pipeline/build_r3_dataset.py"
   generated_with:
   - 'aws-g7e: mistralai/Mistral-Small-4-119B-2603'
-  - 'baseten: deepseek-ai/DeepSeek-V4-Pro-0813'
+  - 'baseten: deepseek-ai/DeepSeek-V4-Pro-0813, zai-org/GLM-5.4'
   - 'nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast'
+  - 'openrouter: anthropic/claude-sonnet-5.5'
   eval_command: "python -m competition.ft_iac.eval_suite --model <model> --base-model mistralai/Mistral-Small-4-119B-2603 --seeds 2000,2001,2002 --num-tasks 40"
   eval_data: "https://huggingface.co/datasets/zereraz/mistralguard-119b-eval"
   post: ""
 
 partner:
-  used: "white-circle: live AI Shield view:final scoring of all 1,236 training completions (882 unique replies, billing.message_delta=1,764, 0 drops), actively flagging 32/1,236 completions as the safety penalty term in offline GRPO reward shaping; nebius: 160 teacher completions via Token Factory (deepseek-ai/DeepSeek-V4.1-Flash-1017-fast, 82,609 prompt / 135,351 completion tokens, 119/160 = 74.4% joint pass); baseten: ~$0.55 total — 160 teacher completions via Baseten Model APIs (deepseek-ai/DeepSeek-V4-Pro-0813, 78,609 prompt / 166,502 completion tokens, 100/160 = 62.5% joint pass) + Halo native BasetenSandbox microVMs verifying 16 untrusted Base+Tuned policy-audit JSON outputs with 16/16 (100.0%) local-vs-microVM agreement (base 1/8 -> tuned 5/8)."
+  used: "white-circle: live AI Shield view:final scoring of R1 (882 unique replies, billing.message_delta=1,764, 32 flagged), R2 (701 unique replies, billing.message_delta=1,401, 21 flagged), and R3 minimal-pair negatives (258 unique replies, billing.message_delta=513, 0 flagged); nebius: 160 teacher completions via Token Factory (deepseek-ai/DeepSeek-V4.1-Flash-1017-fast, 119/160 = 74.4% joint pass); baseten: 160 DeepSeek-V4-Pro-0813 (100/160) + 140 zai-org/GLM-5.4 (107/140) teacher completions + Halo native BasetenSandbox microVMs (16/16 agreement); firecrawl: scraped 6 official Kubernetes/AWS/Docker/Terraform/Envoy security policy docs (6 credits, 162,566 chars) grounding 60 train tasks and an unseen 42-task real-doc IaC eval (0.1905 -> 0.5476); openrouter: 80 anthropic/claude-sonnet-5.5 teacher demos (80/80 = 100%, $0.3113) + blind A/B judge (24 randomized pairs, $0.0533: openai/gpt-4.1 15-2-7, google/gemini-3-flash-preview 16-2-6)."
   url: ""
   video: ""
 
@@ -95,6 +101,10 @@ artifacts:
 - competition/artifacts/mistralguard_tuned.json
 - competition/artifacts/mistralguard_base_fresh.json
 - competition/artifacts/mistralguard_tuned_fresh.json
+- competition/artifacts/mistralguard_fc_base.json
+- competition/artifacts/mistralguard_fc_tuned.json
+- competition/artifacts/mistralguard_openrouter_judge.json
+- competition/artifacts/mistralguard_r3_telemetry.json
 - competition/artifacts/mistralguard_train_summary.json
 - competition/artifacts/mistralguard_build_telemetry.json
 - competition/artifacts/baseten_sandbox.json

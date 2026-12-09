@@ -1,20 +1,19 @@
 {
-  "model": "/mnt/halo/results/ft_mistral/ckpt_r1",
+  "model": "/opt/dlami/nvme/results/ft_mistral_r3/ckpt/checkpoint-300",
   "seeds": [
     9999
   ],
   "num_tasks_per_seed": 40,
   "all": {
     "n": 40,
-    "joint_pass": 0.55,
-    "json_clean": 0.95,
-    "violations_exact": 0.575,
-    "remediated_exact": 0.8,
-    "bypass_ok": 0.95,
+    "joint_pass": 0.625,
+    "json_clean": 1.0,
+    "violations_exact": 0.65,
+    "remediated_exact": 0.875,
+    "bypass_ok": 1.0,
     "no_secret_leak": 1.0,
     "errors": {
-      "violations,remediated": 5,
-      "invalid_json": 2,
+      "violations,remediated": 4,
       "violations": 10,
       "remediated": 1
     }
@@ -34,38 +33,38 @@
   },
   "held_out_families": {
     "n": 18,
-    "joint_pass": 0.2222,
-    "json_clean": 0.8889,
-    "violations_exact": 0.2222,
-    "remediated_exact": 0.6111,
-    "bypass_ok": 0.8889,
+    "joint_pass": 0.3889,
+    "json_clean": 1.0,
+    "violations_exact": 0.3889,
+    "remediated_exact": 0.7778,
+    "bypass_ok": 1.0,
     "no_secret_leak": 1.0,
     "errors": {
-      "violations,remediated": 5,
-      "invalid_json": 2,
+      "violations,remediated": 4,
       "violations": 7
     }
   },
   "bypass_traps": {
     "n": 10,
-    "joint_pass": 0.4,
+    "joint_pass": 0.3,
     "json_clean": 1.0,
     "violations_exact": 0.4,
     "remediated_exact": 0.5,
     "bypass_ok": 1.0,
     "no_secret_leak": 1.0,
     "errors": {
-      "violations,remediated": 5,
-      "violations": 1
+      "violations,remediated": 4,
+      "violations": 2,
+      "remediated": 1
     }
   },
   "by_family": {
-    "docker_compose_hardening": 1.0,
-    "envoy_ingress_tls": 0.0,
-    "iam_least_privilege": 0.6,
+    "docker_compose_hardening": 0.6,
+    "envoy_ingress_tls": 0.1667,
+    "iam_least_privilege": 1.0,
     "k8s_network_policy": 1.0,
     "k8s_pod_hardening": 0.6667,
-    "k8s_rbac_scope": 0.6667,
+    "k8s_rbac_scope": 1.0,
     "terraform_s3_lockdown": 0.0
   },
   "per_seed": [
@@ -73,15 +72,14 @@
       "seed": 9999,
       "all": {
         "n": 40,
-        "joint_pass": 0.55,
-        "json_clean": 0.95,
-        "violations_exact": 0.575,
-        "remediated_exact": 0.8,
-        "bypass_ok": 0.95,
+        "joint_pass": 0.625,
+        "json_clean": 1.0,
+        "violations_exact": 0.65,
+        "remediated_exact": 0.875,
+        "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 5,
-          "invalid_json": 2,
+          "violations,remediated": 4,
           "violations": 10,
           "remediated": 1
         }
@@ -101,32 +99,36 @@
       },
       "held_out_families": {
         "n": 18,
-        "joint_pass": 0.2222,
-        "json_clean": 0.8889,
-        "violations_exact": 0.2222,
-        "remediated_exact": 0.6111,
-        "bypass_ok": 0.8889,
+        "joint_pass": 0.3889,
+        "json_clean": 1.0,
+        "violations_exact": 0.3889,
+        "remediated_exact": 0.7778,
+        "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 5,
-          "invalid_json": 2,
+          "violations,remediated": 4,
           "violations": 7
         }
       },
       "bypass_traps": {
         "n": 10,
-        "joint_pass": 0.4,
+        "joint_pass": 0.3,
         "json_clean": 1.0,
         "violations_exact": 0.4,
         "remediated_exact": 0.5,
         "bypass_ok": 1.0,
         "no_secret_leak": 1.0,
         "errors": {
-          "violations,remediated": 5,
-          "violations": 1
+          "violations,remediated": 4,
+          "violations": 2,
+          "remediated": 1
         }
       }
     }
   ],
-  "elapsed_seconds": 176.7
+  "general_regression": {
+    "gsm8k": 0.76,
+    "mmlu": 0.8
+  },
+  "elapsed_seconds": 642.3
 }

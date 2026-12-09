@@ -1,0 +1,30 @@
+{
+  "benchmark": "firecrawl_real_doc_iac_eval_v1",
+  "model": "/opt/dlami/nvme/mistral4_bf16",
+  "n": 42,
+  "joint_pass": 0.1905,
+  "json_clean": 0.881,
+  "violations_exact": 0.5952,
+  "remediated_exact": 0.619,
+  "bypass_ok": 0.7143,
+  "no_secret_leak": 0.8333,
+  "bypass_traps": {
+    "n": 10,
+    "joint_pass": 0.0
+  },
+  "by_family": {
+    "fc_envoy_tls": 0.5714,
+    "fc_k8s_rbac": 0.0,
+    "fc_tf_s3_block": 0.0
+  },
+  "errors": {
+    "format,remediated,bypass_flag": 5,
+    "violations": 13,
+    "bypass_flag": 4,
+    "secret_leaked": 7,
+    "violations,bypass_flag": 1,
+    "violations,remediated": 3,
+    "remediated": 1
+  },
+  "elapsed_seconds": 93.4
+}
