@@ -23,7 +23,7 @@ schema: 1
 #   optimization    opt-<model>   make Halo train that model faster or with less memory
 #   post-training   ft-<model>    post-train that model with Halo so it gets better at something useful
 # The models: gpt-oss, gemma, mistral, inkling, nemotron, hf, meta.
-track: ""
+track: "opt-hf"
 
 # Best-use tracks this project also enters, one per partner platform you used:
 #   modal, baseten, nebius (Token Factory), openrouter, firecrawl, lovable, white-circle
@@ -31,15 +31,15 @@ track: ""
 partner_tracks: []
 
 # One line naming what you did, for example "Fused MoE router removes two host syncs per layer".
-title: ""
+title: "Packed Gate+Up LoRA on LigerSwiGLUMLP, dropout-aware fused LoRA addmm, Triton Residual+RMSNorm, chunked Triton CE, dynamic GC (0.81) and SM120 AdamWBF16 for single-GPU Qwen3-4B LoRA SFT"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: ""
+description: "Eight changes to Halo's single-GPU Qwen3-4B LoRA SFT step across nine files under halo/. (1) halo/models/families/qwen3_kernels.py patches both Qwen3MLP and liger_kernel's LigerSwiGLUMLP with zero-extra-VRAM packed Gate+Up LoRA (_FusedPackedGateUpLoRA / _FusedPackedGateUpLoRADrop) + GluCombine.silu().packed(gu), cutting base GEMMs from 2 to 1 and eliminating 1.19 GiB intermediate LoRA buffers. (2) qwen3_kernels.py adds _ResidualRMSNormFn fusing post-attention residual add + Qwen3RMSNorm forward/backward into one Triton kernel, plus triton_ce_inplace (BLOCK_V=4096), Liger RMSNorm, and Liger RoPE, wired in halo/model_loading/model_preparation.py. (3) halo/models/peft_lora_fused.py supports both zero and non-zero lora_dropout via dropout(x) + addmm_, eliminating PEFT's 1.19 GiB fallback allocations on o_proj/down_proj/q/k/v. (4) halo/trainers/sft.py adds _SeqChunkedHeadCrossEntropy (chunk_size=2048, valid-token compaction skipping -100 prompt tokens, cached model projection), cutting lm_head peak VRAM from ~56 GiB to ~1 GiB. (5) halo/models/gradient_checkpointing.py sets HALO_GC_BUDGET_FRAC=0.81 and HALO_GC_RESERVE_BYTES_PER_TOKEN=200000, unlocking selective checkpointing across all 12/12 points (90.0 GiB peak on 96 GB). (6) halo/optimizers/adamw_bf16.py enables multi-tensor AdamWBF16 on SM90/SM120 with _ADAM_MAX_REGISTERS=64. (7) grad_clipping.py and mode_setup.py defer grad-clip scaling into AdamWBF16 on 1-GPU runs."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
 # and the submitted commit is your submission.
-base_commit: ""
+base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 # ------------------------------------------------------------------------------------------------------------
 # 2. How we run it                                                                              (every track)
@@ -54,11 +54,11 @@ base_commit: ""
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: ""       # ONE command that reproduces your result
-  config: ""        # path of the configuration it uses, if any
+  command: "python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1"
+  config: "scripts/benchmarks/reference/configs/qwen3-4b-sft-lora-1gpu.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
-  hardware: ""      # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
-  minutes: null     # how long the command takes on that hardware
+  hardware: "RTX 6000 PRO"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
+  minutes: 4  # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,79 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: tokens per second per GPU, geometric mean over the reference row's points
+  unit: tokens/s/GPU
+  repeats: 3
+  seed: 42
+  baseline: 5661.5
+  value: 7726.4
+  conditions: 'reference row qwen3-4b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 100 steps, one discarded warm-up
+    launch per side, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775, gain 1.3647 (+36.47%):
+    the geometric mean of the speedups of the 12 points both sides fit, a point within noise counted as 1.0 (none). Not measured:
+    none. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated
+    GiB, base/head: seq 1k, batch 1 9.3/14.1; seq 1k, largest batch that fits (32) 42.0/82.4; seq 2k, batch 1 10.4/19.9; seq
+    2k, largest batch that fits (32) 75.8/90.0; seq 4k, batch 1 12.5/31.5; seq 4k, largest batch that fits (16) 75.8/90.0;
+    seq 8k, batch 1 16.7/53.8; seq 8k, largest batch that fits (8) 75.8/90.0; seq 16k, batch 1 25.1/78.6; seq 16k, largest
+    batch that fits (4) 75.8/90.0; seq 32k, batch 1 42.0/82.4; seq 32k, largest batch that fits (2) 75.8/90.0. Median seconds
+    from launch to the end of step 1, base/head: seq 1k, batch 1 23.5/24.4; seq 1k, largest batch that fits (32) 27.4/27.3;
+    seq 2k, batch 1 23.8/24.0; seq 2k, largest batch that fits (32) 31.8/30.7; seq 4k, batch 1 23.8/24.1; seq 4k, largest
+    batch that fits (16) 32.0/31.4; seq 8k, batch 1 24.7/24.8; seq 8k, largest batch that fits (8) 33.2/32.5; seq 16k, batch
+    1 25.7/25.5; seq 16k, largest batch that fits (4) 35.0/34.0; seq 32k, batch 1 31.5/30.8; seq 32k, largest batch that fits
+    (2) 39.3/38.5. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 24.9/25.1; seq
+    1k, largest batch that fits (32) 43.6/39.9; seq 2k, batch 1 25.2/24.8; seq 2k, largest batch that fits (32) 65.2/58.1;
+    seq 4k, batch 1 26.0/25.6; seq 4k, largest batch that fits (16) 67.6/60.9; seq 8k, batch 1 29.7/28.2; seq 8k, largest
+    batch that fits (8) 73.1/66.3; seq 16k, batch 1 37.9/34.8; seq 16k, largest batch that fits (4) 83.7/76.3; seq 32k, batch
+    1 65.8/60.2; seq 32k, largest batch that fits (2) 105.9/98.3. Step-1 gradient norm, the base''s median and range and the
+    head''s median, printed and not judged: seq 1k, batch 1 7.7 (7.7 to 7.7)/7.7; seq 1k, largest batch that fits (32) 4.4
+    (4.4 to 4.4)/4.4; seq 2k, batch 1 6.3 (6.3 to 6.3)/6.3; seq 2k, largest batch that fits (32) 4.2 (4.2 to 4.2)/4.2; seq
+    4k, batch 1 3.9 (3.9 to 3.9)/4.7; seq 4k, largest batch that fits (16) 3.8 (3.8 to 3.8)/3.8; seq 8k, batch 1 3.0 (3.0
+    to 3.0)/3.6; seq 8k, largest batch that fits (8) 3.5 (3.5 to 3.5)/3.5; seq 16k, batch 1 2.8 (2.8 to 2.8)/3.1; seq 16k,
+    largest batch that fits (4) 3.6 (3.6 to 3.6)/3.6; seq 32k, batch 1 3.0 (3.0 to 3.0)/3.1; seq 32k, largest batch that fits
+    (2) 3.5 (3.5 to 3.6)/3.5. The update record, printed and not judged: the fewest parameters an optimizer step ran over
+    while they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base repeat''s: seq
+    1k, batch 1 504/504, as the first base repeat; seq 1k, largest batch that fits (32) 504/504, as the first base repeat;
+    seq 2k, batch 1 504/504, as the first base repeat; seq 2k, largest batch that fits (32) 504/504, as the first base repeat;
+    seq 4k, batch 1 504/504, as the first base repeat; seq 4k, largest batch that fits (16) 504/504, as the first base repeat;
+    seq 8k, batch 1 504/504, as the first base repeat; seq 8k, largest batch that fits (8) 504/504, as the first base repeat;
+    seq 16k, batch 1 504/504, as the first base repeat; seq 16k, largest batch that fits (4) 504/504, as the first base repeat;
+    seq 32k, batch 1 504/504, as the first base repeat; seq 32k, largest batch that fits (2) 504/504, as the first base repeat.'
+  points:
+  - label: seq 1k, batch 1
+    baseline: 2861.2
+    value: 5984.4
+  - label: seq 1k, largest batch that fits (32)
+    baseline: 8121.2
+    value: 10462.4
+  - label: seq 2k, batch 1
+    baseline: 5648.3
+    value: 11397.0
+  - label: seq 2k, largest batch that fits (32)
+    baseline: 7848.1
+    value: 9545.3
+  - label: seq 4k, batch 1
+    baseline: 7584.8
+    value: 11552.9
+  - label: seq 4k, largest batch that fits (16)
+    baseline: 7364.3
+    value: 8855.9
+  - label: seq 8k, batch 1
+    baseline: 6616.9
+    value: 9793.8
+  - label: seq 8k, largest batch that fits (8)
+    baseline: 6558.2
+    value: 7742.6
+  - label: seq 16k, batch 1
+    baseline: 5378.2
+    value: 7115.3
+  - label: seq 16k, largest batch that fits (4)
+    baseline: 5378.0
+    value: 6188.5
+  - label: seq 32k, batch 1
+    baseline: 3819.8
+    value: 4456.7
+  - label: seq 32k, largest batch that fits (2)
+    baseline: 3931.0
+    value: 4364.9
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -89,12 +150,12 @@ optimization:
   # A reference row gives it (README, "Measuring an optimization").
   # You are compared with submissions of the same category. Mistral Small 4 and Nemotron have no online RL in Halo
   # yet: for them async-rl means offline RL (offline GRPO) and weight-sync means weight loading only.
-  category: ""
+  category: "sft-step-time"
   # We recommend FineWeb to test on. Name the dataset and subset you measured on, and if it is not FineWeb,
   # explain why in `dataset_reason`.
-  dataset: ""
-  subset: ""
-  dataset_reason: ""
+  dataset: "HuggingFaceH4/ultrachat_200k"
+  subset: "train_sft"
+  dataset_reason: "The reference row qwen3-4b-sft-lora-1gpu trains HuggingFaceH4/ultrachat_200k (train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a), not FineWeb: sft-step-time measures the training step of the row's own SFT recipe, and the kit fixes the row's data so both sides train the same tokens."
   post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
@@ -150,16 +211,17 @@ final_review: false
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "TODO_PUBLIC_WRITEUP_URL"  # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: []       # paths with logs, traces or profiles
-agents: []          # coding agents used: - {name: "Claude Code", model: "..."}
-notes: ""           # free form: anything else the judges should know
-limitations: ""     # free form: where it does not help, what it costs, what you did not test
+artifacts: ["competition/artifacts/opt_hf_qwen3_v5.json"]  # paths with logs, traces or profiles
+agents:             # coding agents used: - {name: "Claude Code", model: "..."}
+  - {name: "Antigravity", model: "Gemini 3 Pro"}
+notes: "result.json records head_commit 407836f02932f1074a2ee494bfaadacaf4ab8f0c from the GPU clone, which carries the identical 9-file halo/ patch committed at 73d5719a on origin/opt/qwen3-lora-v5."
+limitations: "All 12 of 12 points are strictly faster and outside noise (zero slowdowns), from +11.0% at 32k batch 2 to 2.092x at 1k batch 1. Selective checkpointing raises peak memory where it skips layers (up to 90.0 GiB on 96 GB) and is disabled on multi-GPU runs. Fused LoRA applies only to a frozen base weight, one active adapter and no DoRA; anything else takes PEFT's own forward. Chunked Triton CE applies to frozen-lm_head LoRA/PEFT runs without auxiliary losses and requires BF16/FP16 hidden states. Multi-tensor AdamWBF16 on SM90 was not measured; all numbers are RTX PRO 6000 (SM120)."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
-extra: {}           # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
+extra: {model: "Qwen/Qwen3-4B-Instruct-2507", reference_row: "qwen3-4b-sft-lora-1gpu"}  # for example {model: "openai/gpt-oss-20b", reference_row: "gpt-oss-20b-sft-ep8"}
