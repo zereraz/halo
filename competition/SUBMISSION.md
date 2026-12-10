@@ -3,7 +3,6 @@
 - **Branch:** `opt/gemma4-26b-wave3`
 - **Track:** `opt-gemma` (`sft-step-time`)
 - **Team lead:** `@zereraz`
-- **Acknowledgment:** <!-- @github-handle, YYYY-MM-DD -->
 
 ## What Changed
 
@@ -49,3 +48,9 @@ Nothing beyond Halo's own codebase and installed `liger_kernel` / Triton in `hal
 ## Limits
 
 The reference EP2 row `gemma4-26b-a4b-sft-ep2` requires NVLink for DeepEP (`human-docs/supported-matrix.md:29`); on PCIe-connected RTX PRO 6000 (`g7e.24xlarge`, PIX topology), DeepEP crashes in combine on base `71fadc48`, so we benchmark 1-GPU EP1 LoRA SFT per `README.md:109`. `seq 32k` OOMs on base (`>95.6 GiB`) and is excluded from the 9-point geometric mean. Measured on 1× RTX PRO 6000 (SM120) only.
+
+## Acknowledgment
+
+<!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
+
+- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->

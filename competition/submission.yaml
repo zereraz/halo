@@ -58,7 +58,7 @@ partner:
 
 final_review: false
 trajectories: []
-builds_on: ["origin/opt/gemma4-26b-wave2"]
+builds_on: []
 writeup: "TODO_PUBLIC_WRITEUP_URL"
 artifacts: ["competition/artifacts/opt_gemma4_wave3.json"]
 agents:
