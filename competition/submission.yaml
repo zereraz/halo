@@ -111,7 +111,7 @@ finetune:
   - 'baseten: zai-org/GLM-5.4'
   eval_command: "python -m competition.ft_ops.eval_suite --model <model> --seeds 2000,2001,2002 --num-tasks 40"
   eval_data: "https://huggingface.co/datasets/zereraz/nemoops-30b-eval"
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 # ------------------------------------------------------------------------------------------------------------
 # 6. Best-use tracks                                                               (anything in partner_tracks)
@@ -124,10 +124,11 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/ft-nemotron.html"
 artifacts:
 - competition/artifacts/nemoops_base.json
 - competition/artifacts/nemoops_base_rtx6000pro.json

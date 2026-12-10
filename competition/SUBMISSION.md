@@ -48,4 +48,4 @@ Held-out `percentile_p95_awk` and `window_minute_spike` remain at `0.0` under gr
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
