@@ -46,4 +46,4 @@ The optimal trajectory is in every training group, so training is partly imitati
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
