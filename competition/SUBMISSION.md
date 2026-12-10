@@ -59,4 +59,4 @@ All 12 of 12 points are strictly faster and outside noise (zero slowdowns), from
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @zereraz, 2026-12-10
