@@ -86,17 +86,18 @@ finetune:
   - 'openrouter: anthropic/claude-sonnet-5.5'
   eval_command: "python -m competition.ft_iac.eval_suite --model <model> --base-model mistralai/Mistral-Small-4-119B-2603 --seeds 2000,2001,2002 --num-tasks 40"
   eval_data: "https://huggingface.co/datasets/zereraz/mistralguard-119b-eval"
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 partner:
   used: "white-circle: live AI Shield view:final scoring of R1 (882 unique replies, billing.message_delta=1,764, 32 flagged), R2 (701 unique replies, billing.message_delta=1,401, 21 flagged), and R3 minimal-pair negatives (258 unique replies, billing.message_delta=513, 0 flagged); nebius: 160 teacher completions via Token Factory (deepseek-ai/DeepSeek-V4.1-Flash-1017-fast, 119/160 = 74.4% joint pass); baseten: 160 DeepSeek-V4-Pro-0813 (100/160) + 140 zai-org/GLM-5.4 (107/140) teacher completions + Halo native BasetenSandbox microVMs (16/16 agreement); firecrawl: scraped 6 official Kubernetes/AWS/Docker/Terraform/Envoy security policy docs (6 credits, 162,566 chars) grounding 60 train tasks and an unseen 42-task real-doc IaC eval (0.1905 -> 0.5476); openrouter: 80 anthropic/claude-sonnet-5.5 teacher demos (80/80 = 100%, $0.3113) + blind A/B judge (24 randomized pairs, $0.0533: openai/gpt-4.1 15-2-7, google/gemini-3-flash-preview 16-2-6)."
   url: ""
   video: ""
 
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/ft-mistral.html"
 artifacts:
 - competition/artifacts/mistralguard_base.json
 - competition/artifacts/mistralguard_tuned.json
