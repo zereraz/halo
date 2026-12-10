@@ -74,36 +74,7 @@ result:
   seed: 42
   baseline: 1355.0
   value: 2156.2
-  conditions: 'reference row muse-glimmer-30b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 25 steps, one discarded
-    warm-up launch per side, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775, gain 1.5913 (+59.13%):
-    the geometric mean of the speedups of the 7 points both sides fit, a point within noise counted as 1.0 (none). Not measured:
-    seq 16k, batch 1 does not fit on the base and head; seq 16k, largest batch that fits (1) does not fit on the base and
-    head; seq 32k, batch 1 does not fit on the base; seq 32k, largest batch that fits (1) does not fit on the base. Checks
-    passed on every repeat: finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated GiB,
-    base/head: seq 1k, batch 1 61.0/70.2; seq 1k, largest batch that fits (8) 84.7/91.4; seq 2k, batch 1 64.4/86.4; seq 2k,
-    largest batch that fits (5) 91.5/90.9; seq 4k, batch 1 71.2/89.5; seq 4k, largest batch that fits (2) 84.7/91.4; seq 8k,
-    batch 1 84.7/91.4; seq 8k, largest batch that fits (1) 84.7/91.4; seq 16k, batch 1 -/-; seq 16k, largest batch that fits
-    (1) -/-; seq 32k, batch 1 -/88.5; seq 32k, largest batch that fits (1) -/88.5. Median seconds from launch to the end of
-    step 1, base/head: seq 1k, batch 1 33.7/35.7; seq 1k, largest batch that fits (8) 38.9/39.3; seq 2k, batch 1 34.1/35.8;
-    seq 2k, largest batch that fits (5) 41.0/40.6; seq 4k, batch 1 35.8/37.2; seq 4k, largest batch that fits (2) 38.8/39.3;
-    seq 8k, batch 1 39.0/39.3; seq 8k, largest batch that fits (1) 39.0/39.3; seq 16k, batch 1 -/-; seq 16k, largest batch
-    that fits (1) -/-; seq 32k, batch 1 -/55.5; seq 32k, largest batch that fits (1) -/55.5. Median seconds from launch to
-    the start of the measured window, base/head: seq 1k, batch 1 36.7/37.5; seq 1k, largest batch that fits (8) 63.0/54.8;
-    seq 2k, batch 1 39.6/39.0; seq 2k, largest batch that fits (5) 72.2/60.9; seq 4k, batch 1 48.0/44.8; seq 4k, largest batch
-    that fits (2) 63.4/55.3; seq 8k, batch 1 64.1/55.9; seq 8k, largest batch that fits (1) 64.1/55.9; seq 16k, batch 1 -/-;
-    seq 16k, largest batch that fits (1) -/-; seq 32k, batch 1 -/138.1; seq 32k, largest batch that fits (1) -/138.1. Step-1
-    gradient norm, the base''s median and range and the head''s median, printed and not judged: seq 1k, batch 1 2.3 (2.3 to
-    2.3)/2.4; seq 1k, largest batch that fits (8) 1.4 (1.4 to 1.4)/1.3; seq 2k, batch 1 1.9 (1.9 to 1.9)/1.9; seq 2k, largest
-    batch that fits (5) 1.1 (1.1 to 1.1)/1.1; seq 4k, batch 1 1.2 (1.2 to 1.2)/1.2; seq 4k, largest batch that fits (2) 1.1
-    (1.1 to 1.1)/1.1; seq 8k, batch 1 1.0 (1.0 to 1.0)/1.0; seq 8k, largest batch that fits (1) 1.0 (1.0 to 1.0)/1.0; seq
-    16k, batch 1 - (- to -)/-; seq 16k, largest batch that fits (1) - (- to -)/-; seq 32k, batch 1 - (- to -)/1.0; seq 32k,
-    largest batch that fits (1) - (- to -)/1.0. The update record, printed and not judged: the fewest parameters an optimizer
-    step ran over while they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base
-    repeat''s: seq 1k, batch 1 728/728, as the first base repeat; seq 1k, largest batch that fits (8) 728/728, as the first
-    base repeat; seq 2k, batch 1 728/728, as the first base repeat; seq 2k, largest batch that fits (5) 728/728, as the first
-    base repeat; seq 4k, batch 1 728/728, as the first base repeat; seq 4k, largest batch that fits (2) 728/728, as the first
-    base repeat; seq 8k, batch 1 728/728, as the first base repeat; seq 8k, largest batch that fits (1) 728/728, as the first
-    base repeat.'
+  conditions: 'reference row muse-glimmer-30b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 25 steps, one discarded warm-up launch per side, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775, gain 1.5913 (+59.13%): the geometric mean of the speedups of the 7 points both sides fit, a point within noise counted as 1.0 (none). Not measured: seq 16k, batch 1 does not fit on the base and head; seq 16k, largest batch that fits (1) does not fit on the base and head; seq 32k, batch 1 does not fit on the base; seq 32k, largest batch that fits (1) does not fit on the base. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 61.0/70.2; seq 1k, largest batch that fits (8) 84.7/91.4; seq 2k, batch 1 64.4/86.4; seq 2k, largest batch that fits (5) 91.5/90.9; seq 4k, batch 1 71.2/89.5; seq 4k, largest batch that fits (2) 84.7/91.4; seq 8k, batch 1 84.7/91.4; seq 8k, largest batch that fits (1) 84.7/91.4; seq 16k, batch 1 -/-; seq 16k, largest batch that fits (1) -/-; seq 32k, batch 1 -/88.5; seq 32k, largest batch that fits (1) -/88.5. Median seconds from launch to the end of step 1, base/head: seq 1k, batch 1 33.7/35.7; seq 1k, largest batch that fits (8) 38.9/39.3; seq 2k, batch 1 34.1/35.8; seq 2k, largest batch that fits (5) 41.0/40.6; seq 4k, batch 1 35.8/37.2; seq 4k, largest batch that fits (2) 38.8/39.3; seq 8k, batch 1 39.0/39.3; seq 8k, largest batch that fits (1) 39.0/39.3; seq 16k, batch 1 -/-; seq 16k, largest batch that fits (1) -/-; seq 32k, batch 1 -/55.5; seq 32k, largest batch that fits (1) -/55.5. Median seconds from launch to the start of the measured window, base/head: seq 1k, batch 1 36.7/37.5; seq 1k, largest batch that fits (8) 63.0/54.8; seq 2k, batch 1 39.6/39.0; seq 2k, largest batch that fits (5) 72.2/60.9; seq 4k, batch 1 48.0/44.8; seq 4k, largest batch that fits (2) 63.4/55.3; seq 8k, batch 1 64.1/55.9; seq 8k, largest batch that fits (1) 64.1/55.9; seq 16k, batch 1 -/-; seq 16k, largest batch that fits (1) -/-; seq 32k, batch 1 -/138.1; seq 32k, largest batch that fits (1) -/138.1. Step-1 gradient norm, the base''s median and range and the head''s median, printed and not judged: seq 1k, batch 1 2.3 (2.3 to 2.3)/2.4; seq 1k, largest batch that fits (8) 1.4 (1.4 to 1.4)/1.3; seq 2k, batch 1 1.9 (1.9 to 1.9)/1.9; seq 2k, largest batch that fits (5) 1.1 (1.1 to 1.1)/1.1; seq 4k, batch 1 1.2 (1.2 to 1.2)/1.2; seq 4k, largest batch that fits (2) 1.1 (1.1 to 1.1)/1.1; seq 8k, batch 1 1.0 (1.0 to 1.0)/1.0; seq 8k, largest batch that fits (1) 1.0 (1.0 to 1.0)/1.0; seq 16k, batch 1 - (- to -)/-; seq 16k, largest batch that fits (1) - (- to -)/-; seq 32k, batch 1 - (- to -)/1.0; seq 32k, largest batch that fits (1) - (- to -)/1.0. The update record, printed and not judged: the fewest parameters an optimizer step ran over while they held a gradient, base/head, and whether every repeat''s optimizer steps matched the first base repeat''s: seq 1k, batch 1 728/728, as the first base repeat; seq 1k, largest batch that fits (8) 728/728, as the first base repeat; seq 2k, batch 1 728/728, as the first base repeat; seq 2k, largest batch that fits (5) 728/728, as the first base repeat; seq 4k, batch 1 728/728, as the first base repeat; seq 4k, largest batch that fits (2) 728/728, as the first base repeat; seq 8k, batch 1 728/728, as the first base repeat; seq 8k, largest batch that fits (1) 728/728, as the first base repeat.'
   points:
   - label: seq 1k, batch 1
     baseline: 1364.3
@@ -144,7 +115,7 @@ optimization:
   dataset: "HuggingFaceH4/ultrachat_200k"
   subset: "train_sft"
   dataset_reason: "The reference row muse-glimmer-30b-sft-lora-1gpu trains HuggingFaceH4/ultrachat_200k (train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a), not FineWeb: sft-step-time measures the training step of the row's own SFT recipe, and the kit fixes the row's data so both sides train the same tokens."
-  post: ""          # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
+  post: "https://x.com/hqenyx/status/2131119545436061958" # Optional: address of your post on X (https://x.com/<you>/status/<number>) about your
                     # optimization, with a link to your writeup. Recommended for your final submission.
 
 # ------------------------------------------------------------------------------------------------------------
@@ -187,7 +158,7 @@ partner:
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: false
+final_review: true
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -197,16 +168,17 @@ final_review: false
 #   3. Upload the archive to a Hugging Face repository, public by your final submission, and list its
 #      https://huggingface.co/ address here. An archive under 10 MB can be committed instead: list its path,
 #      for example trajectories.tar.gz.
-trajectories: []
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []       # anyone else's published work you reused. You only get credit for what you add on top.
-writeup: "TODO_PUBLIC_WRITEUP_URL"  # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/opt-meta.html" # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
                     # without signing in. Required with final_review: true. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts: ["competition/artifacts/opt_meta_muse_glimmer_wave5.json"]  # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
-  - {name: "Antigravity", model: "Gemini 3 Pro"}
+- {name: "Antigravity", model: "Gemini 3 Pro"}
 notes: "The measurement's head_commit is 4aaac1b86cd900e6f47957018977f2bb4bb08e38; the submitted branch tip carries the exact same 9-file halo/ patch (committed from a separate clone, so the commit hash differs). run.command is compare.py measure at 1024x1 for the 30-minute rerun budget; section 3 holds the full-row compare.py run (76 launches on one RTX PRO 6000), whose result JSON is in competition/artifacts/opt_meta_muse_glimmer_wave5.json."
 limitations: "Selective GC skips only when world_size == 1, batch*seq <= 16384, and allocated VRAM stays under the dynamic per-token reserve budget (HALO_GC_BUDGET_FRAC=0.90 and 380 KB/token reserve for 4k<tokens<=8k; 0.88 and 450 KB/token above 8k); at seq 32k it runs full checkpointing. Media offload applies only when world_size == 1 and restores on the first batch with pixel_values. Seq 16k and 32k OOM on the base commit so they are excluded from the 7-point geometric mean. Measured on 1x RTX PRO 6000 (SM120) only."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
