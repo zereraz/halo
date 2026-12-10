@@ -204,11 +204,11 @@ writeup: "TODO_PUBLIC_WRITEUP_URL"  # address of your writeup on your HuggingFac
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/artifacts/opt_meta_muse_glimmer_wave4.json"]  # paths with logs, traces or profiles
+artifacts: ["competition/artifacts/opt_meta_muse_glimmer_wave5.json"]  # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
   - {name: "Antigravity", model: "Gemini 3 Pro"}
-notes: "The measurement's head_commit is c38b8ebaaa28f3d237b5a170c9d0a0c4a3a7e1f9; the submitted branch tip carries the exact same 9-file halo/ patch (committed from a separate clone, so the commit hash differs). run.command is compare.py measure at 1024x1 for the 30-minute rerun budget; section 3 holds the full-row compare.py run (76 launches, 9728.0 s wall on one RTX PRO 6000), whose result JSON is in competition/artifacts/opt_meta_muse_glimmer_wave4.json."
-limitations: "Selective GC skips only when world_size == 1, batch*seq <= 16384, and allocated VRAM stays under the dynamic per-token reserve budget (HALO_GC_BUDGET_FRAC=0.89, 450 KB/token reserve above 4k tokens); at seq 32k it runs full checkpointing. Media offload applies only when world_size == 1 and restores on the first batch with pixel_values. Seq 16k and 32k OOM on the base commit so they are excluded from the 7-point geometric mean. Measured on 1x RTX PRO 6000 (SM120) only."
+notes: "The measurement's head_commit is 4aaac1b86cd900e6f47957018977f2bb4bb08e38; the submitted branch tip carries the exact same 9-file halo/ patch (committed from a separate clone, so the commit hash differs). run.command is compare.py measure at 1024x1 for the 30-minute rerun budget; section 3 holds the full-row compare.py run (76 launches on one RTX PRO 6000), whose result JSON is in competition/artifacts/opt_meta_muse_glimmer_wave5.json."
+limitations: "Selective GC skips only when world_size == 1, batch*seq <= 16384, and allocated VRAM stays under the dynamic per-token reserve budget (HALO_GC_BUDGET_FRAC=0.90 and 380 KB/token reserve for 4k<tokens<=8k; 0.88 and 450 KB/token above 8k); at seq 32k it runs full checkpointing. Media offload applies only when world_size == 1 and restores on the first batch with pixel_values. Seq 16k and 32k OOM on the base commit so they are excluded from the 7-point geometric mean. Measured on 1x RTX PRO 6000 (SM120) only."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
