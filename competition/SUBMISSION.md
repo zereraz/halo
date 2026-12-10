@@ -44,4 +44,4 @@ Base Inkling-2-Mini's low `0.0583` pass rate reflects strict raw-JSON enforcemen
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10

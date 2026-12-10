@@ -77,17 +77,18 @@ finetune:
   - "nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
   eval_command: "python -m competition.ft_inkling_flow.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out /tmp/eval.json"
   eval_data: "https://huggingface.co/datasets/zereraz/inklingflow-mini-eval"
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 partner:
   used: "modal: 1x B200 for 548 BASE on-policy rollout groups, R3 Halo offline-GRPO training (84 min, 522 steps, 1.5 epochs), and all base/trained evals (~$14 R3 credit); baseten: 548 contrast completions via zai-org/GLM-5.4 (193,315 prompt + 120,454 completion tokens, 99.09% exact pass, 248.9s) + Halo native BasetenSandbox microVM cross-verification (baseten/base-image:latest, 64/64 = 100% agreement in 9.0s); nebius: 200 contrast completions via deepseek-ai/DeepSeek-V4.1-Flash-1017-fast (79,356 prompt + 84,729 completion tokens, 66.5% pass, 42.1s); white-circle: live events.check_many scoring of all 2,940 completions (2,756 unique replies, 5,512 events, 0 no-verdicts, billing messages 40,100 -> 45,608) combined as R = 0.8 * R_verifier + 0.2 * R_wc."
   url: ""
   video: ""
 
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/ft-inkling.html"
 artifacts:
 - competition/artifacts/inkling_base.json
 - competition/artifacts/inkling_trained.json
