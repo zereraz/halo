@@ -31,3 +31,21 @@ Starting from `71fadc48` (building on Wave 1 `1.1022×` and Wave 2 `1.2910×`), 
 | **Geomean (9 base-fitting points)** | **4529.9** | **6290.5** | **1.3887×** |
 
 `seq 32k, batch 1` and `seq 32k, largest batch that fits (1)` OOM on base (`>95.6 GiB`) and run on head at `3,788.5 tok/s` (`90.17 GiB`). All 10/10 points pass every check (`finite_loss`, `batch_digests`, `step1_loss`, `loss_band`, `loss_mean`, `update`). Full audit artifact: `competition/artifacts/opt_gemma4_wave3.json`.
+
+## How to reproduce
+
+Run the `run.command` from `competition/submission.yaml` on both base (`71fadc48426797d70e9f69a90944587dd86d839a`) and `opt/gemma4-26b-wave3` (~2 minutes per launch on 1× RTX PRO 6000):
+
+```bash
+PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/sft.py examples/sft/gemma4/gemma4-26b-a4b-ultrachat-ep.yaml --expert_parallel_size=1 --fp32_experts=false --use_grouped_gemm=true --use_peft=true --lora_r=16 --lora_alpha=32 --lora_dropout=0.0 --lora_target_modules=q_proj,k_proj,v_proj,o_proj --attn_implementation=sdpa --use_liger_kernel=true --gradient_checkpointing=true --packing=false --max_length=2048 --per_device_train_batch_size=1 --gradient_accumulation_steps=1 --max_steps=25 --learning_rate=1.0e-4 --lr_scheduler_type=constant --warmup_steps=0 --seed=42 --data_seed=42 --report_to=none --save_strategy=no --eval_strategy=no --logging_steps=1 --logging_first_step=true --enable_efficiency_metrics=true --output_dir=/tmp/gemma4_1gpu_bench
+```
+
+Or run the full 12-point 3-interleaved-repeat sweep via `competition/bench_gemma4_1gpu.py`.
+
+## What it builds on
+
+Nothing beyond Halo's own codebase and installed `liger_kernel` / Triton in `halo:blackwell-1.3.0`; all Triton kernels (`softcap_ce_triton.py`, `split_d512_attn.py`, SM120 persistent `grouped_mm.py`), batched `BlockMask` FlexAttention, dynamic Selective GC, and lazy media offload are original.
+
+## Limits
+
+The reference EP2 row `gemma4-26b-a4b-sft-ep2` requires NVLink for DeepEP (`human-docs/supported-matrix.md:29`); on PCIe-connected RTX PRO 6000 (`g7e.24xlarge`, PIX topology), DeepEP crashes in combine on base `71fadc48`, so we benchmark 1-GPU EP1 LoRA SFT per `README.md:109`. `seq 32k` OOMs on base (`>95.6 GiB`) and is excluded from the 9-point geometric mean. Measured on 1× RTX PRO 6000 (SM120) only.
