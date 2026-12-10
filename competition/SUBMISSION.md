@@ -57,4 +57,4 @@ Measured on 1× RTX PRO 6000 Blackwell (SM120) with LoRA r=32; EP=8 multi-node s
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @zereraz, 2026-12-10

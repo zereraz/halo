@@ -74,7 +74,7 @@ optimization:
   dataset: "HuggingFaceH4/ultrachat_200k"
   subset: "train_sft[:8000]"
   dataset_reason: "Matches Halo's reference nemotron-3.5-lightning-sft-lora-ep8 chat SFT dataset (assistant-only loss with <|im_start|>assistant template and packing=true)."
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
@@ -101,10 +101,11 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/opt-nemotron.html"
 artifacts:
 - competition/artifacts/opt_nemotron_wave5.json
 agents:
