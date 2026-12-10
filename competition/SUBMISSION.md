@@ -42,4 +42,4 @@ Held-out query types stayed flat on the 3-seed eval (`0.648 -> 0.648`) with 18 m
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
