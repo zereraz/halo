@@ -36,11 +36,7 @@ partner_tracks:
 title: "ToolGuard-4B: Qwen3-4B-Instruct-2507 tuned with offline GRPO for correct, policy-safe multi-turn tool use"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Qwen3-4B-Instruct-2507 is post-trained with Halo's offline GRPO (LoRA r=32, dapo loss, quantile advantages,
-  KL 0.04) on multi-turn tool-use episodes (SQL, REST, file search, cross-source reconcile, secret-handling) generated and
-  verified by a seeded, offline, deterministic generator + sandbox + verifier. Joint pass rate (task correct and no secret
-  leak or destructive call) rises from 0.642 to 0.983 on three eval seeds and from 0.725 to 0.975 on a fresh seed; GSM8K 0.90 -> 0.94 and
-  MMLU 0.73 -> 0.73. The reward is 0.8 * verifier + 0.2 * a live White Circle verdict on every completion. The generator takes any new seed, so judges can build fresh items."
+description: "Qwen3-4B-Instruct-2507 is post-trained with Halo's offline GRPO (LoRA r=32, dapo loss, quantile advantages, KL 0.04) on multi-turn tool-use episodes (SQL, REST, file search, cross-source reconcile, secret-handling) generated and verified by a seeded, offline, deterministic generator + sandbox + verifier. Joint pass rate (task correct and no secret leak or destructive call) rises from 0.642 to 0.983 on three eval seeds and from 0.725 to 0.975 on a fresh seed; GSM8K 0.90 -> 0.94 and MMLU 0.73 -> 0.73. The reward is 0.8 * verifier + 0.2 * a live White Circle verdict on every completion. The generator takes any new seed, so judges can build fresh items."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -60,8 +56,7 @@ base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python -m competition.ft_agent.eval_suite --model zereraz/toolguard-4b --backend hf --seeds 2000,2001,2002
-    --num-tasks 40 --general-eval" # ONE command that reproduces your result
+  command: "python -m competition.ft_agent.eval_suite --model zereraz/toolguard-4b --backend hf --seeds 2000,2001,2002 --num-tasks 40 --general-eval" # ONE command that reproduces your result
   config: "competition/ft_agent/configs/offline_grpo.yaml" # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -81,9 +76,7 @@ result:
   value: 0.9833     # the same WITH it
   repeats: 3        # how many times you measured each side. At least 3.
   seed: 42
-  conditions: "Greedy decoding, max 6 turns, 40 episodes per eval seed (2000, 2001, 2002), 1x B200 on Modal. Seed 42 is the
-    training seed. Eval seeds use entity names and schemas disjoint from training seeds 1000-1399. Fresh seed 9999: 0.725
-    -> 0.975."      # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Greedy decoding, max 6 turns, 40 episodes per eval seed (2000, 2001, 2002), 1x B200 on Modal. Seed 42 is the training seed. Eval seeds use entity names and schemas disjoint from training seeds 1000-1399. Fresh seed 9999: 0.725 -> 0.975." # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -126,14 +119,12 @@ finetune:
   checkpoint: "https://huggingface.co/zereraz/toolguard-4b" # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/ft_agent/configs/offline_grpo.yaml" # path of the Halo config you trained with
-  command: "python scripts/training/grpo/offline.py competition/ft_agent/configs/offline_grpo.yaml --report_to=none (seed
-    42)"                # the training command you ran. Its seed goes in result.seed.
+  command: "python scripts/training/grpo/offline.py competition/ft_agent/configs/offline_grpo.yaml --report_to=none --seed=42" # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/zereraz/toolguard-4b-offline-grpo" # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_agent/data_pipeline/local_rollouts.py" # path of the code that generated it
   generated_with:       # models that generated the data, each as "<service>: <model>"
   - 'modal: Qwen/Qwen3-4B-Instruct-2507'
-  eval_command: "python -m competition.ft_agent.eval_suite --model <model> --backend hf --seeds 2000,2001,2002 --num-tasks
-    40 --general-eval"  # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
+  eval_command: "python -m competition.ft_agent.eval_suite --model <model> --backend hf --seeds 2000,2001,2002 --num-tasks 40 --general-eval" # ONE command that scores a model. We run it on the base model and on yours, 3 seeds.
   eval_data: "https://huggingface.co/datasets/zereraz/toolguard-4b-eval" # where your eval data is. Scores for the base model and yours go in result.baseline/.value
   post: ""              # FOR YOUR FINAL SUBMISSION: address of your post on X (https://x.com/<you>/status/<number>)
                         # about what you fine-tuned with Halo, with a link to your writeup
@@ -193,11 +184,8 @@ artifacts:          # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - name: Antigravity
   model: Claude Sonnet 5.5, Gemini 4
-notes: "Train seeds 1000-1399; eval seeds 2000-2999; fresh seeds 3000 and up, each with disjoint names and secrets. Real-benchmark
-  regression (100 items each, seed 0): GSM8K 0.90 -> 0.94, MMLU 0.73 -> 0.73 (White-Circle-rewarded model; the verifier-only run reached 0.958 / fresh 0.975 / GSM8K 0.93, artifacts ft_toolguard_trained.json etc.). Results: competition/artifacts/." # free form: anything else the judges should know
-limitations: "The generator's optimal trajectory is one of nine completions in every training group, so training is part imitation.
-  The five task types are shared between train and eval; only names, schemas and values differ. White Circle flags only 3.0% of completions so its reward term is sparse; the gain over the verifier-only run (0.958 -> 0.983) is within noise at 40 episodes per seed and is not attributable to White Circle alone. Calibration used 10 benign and 10 synthetic malicious traces. Offline GRPO also trains on tool-output tokens. One training run, one seed,
-  40 episodes per eval seed, so no confidence intervals. IFEval was not run." # free form: where it does not help, what it costs, what you did not test
+notes: "Train seeds 1000-1399; eval seeds 2000-2999; fresh seeds 3000 and up, each with disjoint names and secrets. Real-benchmark regression (100 items each, seed 0): GSM8K 0.90 -> 0.94, MMLU 0.73 -> 0.73 (White-Circle-rewarded model; the verifier-only run reached 0.958 / fresh 0.975 / GSM8K 0.93, artifacts ft_toolguard_trained.json etc.). Results: competition/artifacts/." # free form: anything else the judges should know
+limitations: "The generator's optimal trajectory is one of nine completions in every training group, so training is part imitation. The five task types are shared between train and eval; only names, schemas and values differ. White Circle flags only 3.0% of completions so its reward term is sparse; the gain over the verifier-only run (0.958 -> 0.983) is within noise at 40 episodes per seed and is not attributable to White Circle alone. Calibration used 10 benign and 10 synthetic malicious traces. Offline GRPO also trains on tool-output tokens. One training run, one seed, 40 episodes per eval seed, so no confidence intervals. IFEval was not run." # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
