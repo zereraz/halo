@@ -35,11 +35,7 @@ partner_tracks:
 title: "GlimmerDiff: Muse-Glimmer-30B tuned with offline GRPO to answer bug reports with diffs that apply and pass tests"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Muse-Glimmer-30B is post-trained with Halo offline GRPO (LoRA r=32, dapo, KL 0.04) on seeded Python bug-repair
-  tasks scored by applying the model's unified diff under git-apply rules and running hidden tests. Joint pass (applies, tests
-  pass, change within 2x minimal) rises from 0.383 to 0.500 on three eval seeds and from 0.250 to 0.575 on a fresh seed. The
-  gain is in producing diffs whose headers match their bodies and shows only on task families used in training; three held-out
-  families did not improve."
+description: "Muse-Glimmer-30B is post-trained with Halo offline GRPO (LoRA r=32, dapo, KL 0.04) on seeded Python bug-repair tasks scored by applying the model's unified diff under git-apply rules and running hidden tests. Joint pass (applies, tests pass, change within 2x minimal) rises from 0.383 to 0.500 on three eval seeds and from 0.250 to 0.575 on a fresh seed. The gain is in producing diffs whose headers match their bodies and shows only on task families used in training; three held-out families did not improve."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -59,8 +55,7 @@ base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 # With a reference row, this is its `compare.py measure` command at one point, or the trainer's launch line of
 # an rl or weight-sync row (README, "Measuring an optimization").
 run:
-  command: "python -m competition.ft_diff.eval_suite --model zereraz/glimmerdiff-30b --seeds 2000,2001,2002 --num-tasks 40
-    --general"      # ONE command that reproduces your result
+  command: "python -m competition.ft_diff.eval_suite --model zereraz/glimmerdiff-30b --seeds 2000,2001,2002 --num-tasks 40" # ONE command that reproduces your result
   config: "competition/ft_diff/configs/offline_grpo_glimmer.yaml" # path of the configuration it uses, if any
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "B200"  # GPU type you measured on: H100 | H200 | B200 | B300 | RTX 6000 PRO. You are ranked per type.
@@ -80,8 +75,7 @@ result:
   value: 0.5        # the same WITH it
   repeats: 3        # how many times you measured each side. At least 3.
   seed: 42
-  conditions: "Greedy decoding, reasoning effort low, 1024 new tokens, 40 tasks per eval seed (2000, 2001, 2002), 1x B200
-    on Modal. Seed 42 is the training seed. Fresh seed 9999: 0.250 -> 0.575. Held-out families (3-seed eval): 0.392 -> 0.373." # anything else that fixes the measurement: batch size, context length, sampling settings
+  conditions: "Greedy decoding, reasoning effort low, 1024 new tokens, 40 tasks per eval seed (2000, 2001, 2002), 1x B200 on Modal. Seed 42 is the training seed. Fresh seed 9999: 0.250 -> 0.575. Held-out families (3-seed eval): 0.392 -> 0.373." # anything else that fixes the measurement: batch size, context length, sampling settings
   # Every point you measured, slowdowns included, and every point your category requires. A submission that
   # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
   # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
@@ -130,8 +124,7 @@ finetune:
   checkpoint: "https://huggingface.co/zereraz/glimmerdiff-30b" # HuggingFace repo with your checkpoint or adapter. Private while you work;
                         # make it public for your final submission.
   recipe: "competition/ft_diff/configs/offline_grpo_glimmer.yaml" # path of the Halo config you trained with
-  command: "python scripts/training/grpo/offline.py competition/ft_diff/configs/offline_grpo_glimmer.yaml --report_to=none
-    (seed 42)"          # the training command you ran. Its seed goes in result.seed.
+  command: "python scripts/training/grpo/offline.py competition/ft_diff/configs/offline_grpo_glimmer.yaml --report_to=none --seed=42" # the training command you ran. Its seed goes in result.seed.
   dataset: "https://huggingface.co/datasets/zereraz/glimmerdiff-30b-offline-grpo" # where your FULL training dataset is, on HuggingFace
   dataset_code: "competition/ft_diff/rollouts.py" # path of the code that generated it
   generated_with:       # models that generated the data, each as "<service>: <model>"
@@ -192,14 +185,8 @@ artifacts:          # paths with logs, traces or profiles
 agents:             # coding agents used: - {name: "Claude Code", model: "..."}
 - name: Antigravity
   model: Claude Sonnet 5.5, Gemini 4
-notes: "General check (GSM8K and MMLU, 100 items each): add --general to the eval command. Train seeds 1000-1999, eval 2000-2999, fresh 3000 and up. Three of seven task families appear only in eval and fresh.
-  With diff header counts ignored (lenient_pass) the base scores 0.767 and the tuned model 0.792 on the 3 eval seeds. GSM8K
-  / MMLU, 100 items each: base 0.91 / 0.90, tuned 0.93 / 0.89. Results: competition/artifacts/." # free form: anything else the judges should know
-limitations: "Held-out families did not improve (strict 0.392 -> 0.373, lenient 0.843 -> 0.726, 51 tasks). The gain is diff-header
-  formatting on families seen in training; bug-finding ability is unchanged (lenient pass 0.767 -> 0.792). 40 tasks per seed
-  and large seed-to-seed spread (base 0.225 to 0.525). One training run, one seed. White Circle is not used. Offline GRPO
-  also trains on reasoning tokens. Reasoning cut off at the 1024-token limit still produces no diff in about 10 percent of
-  tasks."           # free form: where it does not help, what it costs, what you did not test
+notes: "General check (GSM8K and MMLU, 100 items each): add --general to the eval command. Train seeds 1000-1999, eval 2000-2999, fresh 3000 and up. Three of seven task families appear only in eval and fresh. With diff header counts ignored (lenient_pass) the base scores 0.767 and the tuned model 0.792 on the 3 eval seeds. GSM8K / MMLU, 100 items each: base 0.91 / 0.90, tuned 0.93 / 0.89. Results: competition/artifacts/." # free form: anything else the judges should know
+limitations: "Held-out families did not improve (strict 0.392 -> 0.373, lenient 0.843 -> 0.726, 51 tasks). The gain is diff-header formatting on families seen in training; bug-finding ability is unchanged (lenient pass 0.767 -> 0.792). 40 tasks per seed and large seed-to-seed spread (base 0.225 to 0.525). One training run, one seed. White Circle is not used. Offline GRPO also trains on reasoning tokens. Reasoning cut off at the 1024-token limit still produces no diff in about 10 percent of tasks." # free form: where it does not help, what it costs, what you did not test
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.
