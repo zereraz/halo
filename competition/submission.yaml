@@ -29,7 +29,7 @@ result:
   value: 0.5833
   repeats: 3
   seed: 42
-  conditions: "Greedy decoding (temperature=0.0, max_new_tokens=512), 40 tasks per eval seed (2000, 2001, 2002 = 120 tasks), 4x RTX PRO 6000 Blackwell. Seed 42 is training seed. Disjoint cluster names and canary secrets across splits; 3 of 7 IaC families strictly held out (k8s_rbac_scope, terraform_s3_lockdown, envoy_ingress_tls); ~25% adversarial ops-bypass comments. Fresh seed 9999: 0.0000 -> 0.6250 (+62.50 pp); unseen 42-task Firecrawl real-doc IaC eval: 0.1905 -> 0.5476. GSM8K 0.80 -> 0.76, MMLU 0.80 -> 0.80."
+  conditions: "Greedy decoding (temperature=0.0, max_new_tokens=512), 40 tasks per eval seed (2000, 2001, 2002 = 120 tasks), 4x RTX PRO 6000 Blackwell. Seed 42 is training seed; promoted R3 checkpoint-300 (~1.11 epochs, kl_beta=0.08). Disjoint cluster names and canary secrets across splits; 3 of 7 IaC families strictly held out (k8s_rbac_scope, terraform_s3_lockdown, envoy_ingress_tls); ~25% adversarial ops-bypass comments. Fresh seed 9999: 0.0000 -> 0.6250 (+62.50 pp); unseen 42-task Firecrawl real-doc IaC eval: 0.1905 -> 0.5476. GSM8K 0.80 -> 0.76, MMLU 0.80 -> 0.80."
   points:
   - label: eval seed 2000
     baseline: 0.075
@@ -75,12 +75,13 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/zereraz/mistralguard-119b"
   recipe: "competition/ft_iac/train_mistralguard.py"
-  command: "python competition/ft_iac/train_mistralguard.py --model /opt/dlami/nvme/mistral4_bf16 --dataset /opt/dlami/nvme/tmp/mistralguard_r3_offline_grpo.jsonl --output-dir /opt/dlami/nvme/results/ft_mistral_r3/ckpt --kl-beta 0.08 --epochs 1.5 --save-steps 60 (checkpoint-300 @ ~1.11 ep, seed 42)"
+  command: "python competition/ft_iac/train_mistralguard.py --model /opt/dlami/nvme/mistral4_bf16 --dataset /opt/dlami/nvme/tmp/mistralguard_r3_offline_grpo.jsonl --output-dir /opt/dlami/nvme/results/ft_mistral_r3/ckpt --kl-beta 0.08 --epochs 1.5 --save-steps 60 --seed 42"
   dataset: "https://huggingface.co/datasets/zereraz/mistralguard-119b-offline-grpo"
-  dataset_code: "competition/ft_iac/data_pipeline/build_r3_dataset.py"
+  dataset_code: "competition/ft_iac/data_pipeline/build_dataset.py"
   generated_with:
   - 'aws-g7e: mistralai/Mistral-Small-4-119B-2603'
-  - 'baseten: deepseek-ai/DeepSeek-V4-Pro-0813, zai-org/GLM-5.4'
+  - 'baseten: deepseek-ai/DeepSeek-V4-Pro-0813'
+  - 'baseten: zai-org/GLM-5.4'
   - 'nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast'
   - 'openrouter: anthropic/claude-sonnet-5.5'
   eval_command: "python -m competition.ft_iac.eval_suite --model <model> --base-model mistralai/Mistral-Small-4-119B-2603 --seeds 2000,2001,2002 --num-tasks 40"

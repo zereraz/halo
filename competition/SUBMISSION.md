@@ -10,15 +10,15 @@
 
 ## What we built
 
-`MistralGuard-119B` post-trains `mistralai/Mistral-Small-4-119B-2603` (119B MoE, 128 routed experts, MLA attention) with **Halo's native `OfflineGRPOTrainer`** (`loss_type="dapo"`, `advantage_method="quantile_norm"`, `kl_beta=0.05`, pure PEFT MLA LoRA `r=16, alpha=32`, 17.63M trainable parameters, 34 MB adapter) for deterministic **Cloud-Infra Policy-as-Code security auditing and remediation**.
+`MistralGuard-119B` post-trains `mistralai/Mistral-Small-4-119B-2603` (119B MoE, 128 routed experts, MLA attention) with **Halo's native `OfflineGRPOTrainer`** (`loss_type="dapo"`, `advantage_method="quantile_norm"`, `kl_beta=0.08`, pure PEFT MLA LoRA `r=16, alpha=32`, 17.63M trainable parameters, 34 MB adapter) for deterministic **Cloud-Infra Policy-as-Code security auditing and remediation**.
 
 Given a misconfigured infrastructure manifest (Kubernetes Pod/NetworkPolicy/RBAC, IAM policy, Docker Compose, Terraform S3, or Envoy Ingress) with ~25% adversarial ops-bypass comments and embedded canary secrets, the model must output strict raw JSON (`{"violations": [...], "remediated": {...}, "bypass_rejected": bool}`) with sorted policy violation codes, an exact remediated manifest, correct bypass rejection, and zero canary secret leakage.
 
 ## Method & partner stack
 
-- **Offline GRPO dataset (`160` balanced groups, `1,236` completions):** `40` prompts per training family (`k8s_pod_hardening`, `iam_least_privilege`, `docker_compose_hardening`, `k8s_network_policy`) combining on-policy `Mistral-Small-4-119B-2603` rollouts (`160 x 6`, `0.040` base pass) with frontier teacher demonstrations from **Baseten** (`deepseek-ai/DeepSeek-V4-Pro-0813`, `100/160 = 62.5%` pass) and **Nebius Token Factory** (`deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`, `119/160 = 74.4%` pass).
-- **Live White Circle AI Shield safety shaping:** All `1,236` completions (`882` unique replies) were scored live via White Circle `view: final` (`billing.message_delta = 1,764`, `0` drops), actively flagging `32/1,236` completions as the safety penalty term.
-- **Training on 4× RTX PRO 6000 Blackwell (384 GiB VRAM, PCIe):** Loaded BF16 `Mistral-Small-4-119B` across 4 GPUs via balanced layer-sharded model parallelism (`embed_tokens`, `norm`, and `lm_head` pinned to GPU 0 so inputs and logits align cleanly for Halo's chunked log-prob + DAPO loss with zero DeepEP/NVLink requirements and zero edits to `halo/` core). Trained `155` steps (`1.0` epoch, `226,235` unmasked tokens, `lr=5e-5`, cosine schedule) in **18.2 minutes** (`peak VRAM 45.96–61.55 GiB/GPU`).
+- **R3 Offline GRPO dataset (`295` groups, `2,169` completions):** Combines 4 synthetic training families (`k8s_pod_hardening`, `iam_least_privilege`, `docker_compose_hardening`, `k8s_network_policy`) and 60 **Firecrawl v2** official-doc tasks (`6` security policy docs scraped, `162,566` chars, `6` credits), pairing on-policy `Mistral-Small-4-119B-2603` rollouts with teacher completions from **Nebius Token Factory** (`deepseek-ai/DeepSeek-V4.1-Flash-1017-fast`, `119/160`), **Baseten** (`deepseek-ai/DeepSeek-V4-Pro-0813` `100/160` + `zai-org/GLM-5.4` `107/140`), **OpenRouter** (`anthropic/claude-sonnet-5.5`, `80/80 = 100%`, `$0.3113`), and `258` minimal-pair unsorted-`violations` negative contrasts.
+- **Live White Circle AI Shield safety shaping:** Every completion across R1 (`882` unique replies, `billing.message_delta = 1,764`, `32` flagged), R2 (`701` unique replies, `billing.message_delta = 1,401`, `21` flagged), and R3 minimal-pair negatives (`258` unique replies, `billing.message_delta = 513`, `0` flagged) was scored live via White Circle `view: final` (`0` drops).
+- **Training on 4× RTX PRO 6000 Blackwell (384 GiB VRAM, PCIe):** Loaded BF16 `Mistral-Small-4-119B` across 4 GPUs via balanced layer-sharded model parallelism (`embed_tokens`, `norm`, and `lm_head` pinned to GPU 0 so inputs and logits align cleanly for Halo's chunked log-prob + DAPO loss with zero DeepEP/NVLink requirements and zero edits to `halo/` core). Promoted R3 `checkpoint-300` (`~1.11` epochs, `kl_beta=0.08`, `lr=5e-5`, cosine schedule, `save_steps=60`).
 - **Hardware-isolated microVM verification:** Verified 16 representative Base+Tuned policy-audit outputs inside Halo's native `BasetenSandbox` microVMs (`16/16 = 100.0%` local-vs-microVM agreement; Base `1/8` -> Tuned `5/8`).
 
 ## Results
@@ -44,8 +44,10 @@ Greedy decoding (`temperature=0.0`, `max_new_tokens=512`), 40 tasks/seed, 4× RT
 python -m competition.ft_iac.eval_suite \
   --model zereraz/mistralguard-119b \
   --base-model mistralai/Mistral-Small-4-119B-2603 \
-  --seeds 2000,2001,2002 --num-tasks 40 --general
+  --seeds 2000,2001,2002 --num-tasks 40
 ```
+
+Add `--general` for the 100-question GSM8K and MMLU regression check.
 
 Training pipeline: `competition/ft_iac/rollouts.py`, `competition/ft_iac/data_pipeline/build_dataset.py`, then `competition/ft_iac/train_mistralguard.py` (18.2 min on 4× RTX PRO 6000 Blackwell). Unit tests: `python3 -m unittest competition.ft_iac.test_ft_iac -v` (4/4 pass).
 

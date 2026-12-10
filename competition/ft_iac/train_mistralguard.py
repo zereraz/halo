@@ -90,6 +90,7 @@ def main() -> None:
     ap.add_argument("--grad-accum", type=int, default=2)
     ap.add_argument("--max-prompt-length", type=int, default=1024)
     ap.add_argument("--max-completion-length", type=int, default=512)
+    ap.add_argument("--save-steps", type=int, default=50)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
 
@@ -164,7 +165,7 @@ def main() -> None:
         max_completion_length=args.max_completion_length,
         bf16=True,
         save_strategy="steps",
-        save_steps=50,
+        save_steps=args.save_steps,
         save_total_limit=2,
         save_only_model=True,
         eval_strategy="no",
