@@ -42,4 +42,4 @@ The gain is in producing diffs whose headers match their bodies, and it shows on
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
