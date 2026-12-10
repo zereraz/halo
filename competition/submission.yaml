@@ -76,14 +76,14 @@ result:
     as the first base repeat; seq 4k, largest batch that fits (2) 240/240, as the first base repeat; seq 8k, batch 1 240/240,
     as the first base repeat; seq 8k, largest batch that fits (1) 240/240, as the first base repeat.
   points:
-    - {label: "seq 1k, batch 1", baseline: 766.0, value: 1766.3}
-    - {label: "seq 1k, largest batch that fits (8)", baseline: 1585.6, value: 3997.7}
-    - {label: "seq 2k, batch 1", baseline: 1377.7, value: 3362.0}
-    - {label: "seq 2k, largest batch that fits (5)", baseline: 1599.5, value: 3679.2}
-    - {label: "seq 4k, batch 1", baseline: 1634.0, value: 3871.8}
-    - {label: "seq 4k, largest batch that fits (2)", baseline: 1667.3, value: 3652.0}
-    - {label: "seq 8k, batch 1", baseline: 1653.5, value: 3421.0}
-    - {label: "seq 8k, largest batch that fits (1)", baseline: 1653.5, value: 3421.0}
+  - {label: "seq 1k, batch 1", baseline: 766.0, value: 1766.3}
+  - {label: "seq 1k, largest batch that fits (8)", baseline: 1585.6, value: 3997.7}
+  - {label: "seq 2k, batch 1", baseline: 1377.7, value: 3362.0}
+  - {label: "seq 2k, largest batch that fits (5)", baseline: 1599.5, value: 3679.2}
+  - {label: "seq 4k, batch 1", baseline: 1634.0, value: 3871.8}
+  - {label: "seq 4k, largest batch that fits (2)", baseline: 1667.3, value: 3652.0}
+  - {label: "seq 8k, batch 1", baseline: 1653.5, value: 3421.0}
+  - {label: "seq 8k, largest batch that fits (1)", baseline: 1653.5, value: 3421.0}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -93,7 +93,7 @@ optimization:
   dataset: "HuggingFaceH4/ultrachat_200k"
   subset: "train_sft"
   dataset_reason: "The reference row inkling2-mini-sft-lora-1gpu trains HuggingFaceH4/ultrachat_200k (train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a), not FineWeb: sft-step-time measures the training step of the row's own SFT recipe, and the kit fixes the row's data so both sides train the same tokens."
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
@@ -120,13 +120,14 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/opt-inkling.html"
 artifacts: ["competition/artifacts/opt_inkling2_wave5.json"]
 agents:
-  - {name: "Antigravity", model: "Gemini 3 Pro"}
+- {name: "Antigravity", model: "Gemini 3 Pro"}
 notes: "The measurement's head_commit is 1f9e1facc0e1a1efeb5a7f1383251f0fd8c8bf0e; the submitted branch tip carries the exact same 13-file halo/ patch (committed with packaging files, so the commit hash differs). run.command is compare.py measure at 1024x1 for the 30-minute rerun budget; section 3 holds the full-row compare.py run (3 interleaved repeats per side on one RTX PRO 6000), whose result JSON is in competition/artifacts/opt_inkling2_wave5.json."
 limitations: "Selective GC skips only when world_size == 1, batch*seq <= 16384, and allocated VRAM stays under the dynamic per-token reserve budget (HALO_GC_BUDGET_FRAC=0.90, 2.1 MB/token reserve above 4k tokens). _triton_grouped_mm handles bf16 2D x 3D grouped GEMMs with int32 offsets; grad_b stays on F.grouped_mm. _FusedL2ClipFn activates at B*S > 1024 for 1k x 1 step-4 loss_band parity. Media offload applies only when world_size == 1 and restores on the first batch with pixel_values. Measured on 1x RTX PRO 6000 (SM120) only; seq 16k fits on head (2870.7 tok/s, 92.2 GiB) while OOMing on base, and seq 32k OOMs on both sides."
 extra: {model: "thinkingmachines/Inkling-2-Mini", reference_row: "inkling2-mini-sft-lora-1gpu"}
