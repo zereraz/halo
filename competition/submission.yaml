@@ -85,17 +85,18 @@ finetune:
   - "baseten: openai/gpt-oss-120b"
   eval_command: "python -m competition.ft_gptoss_contract.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out /tmp/eval.json"
   eval_data: "https://huggingface.co/datasets/zereraz/osscontract-20b-eval"
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 partner:
   used: "modal: 1x B200 for R1+R2 on-policy rollouts (400x8 synthetic + 180x6 Firecrawl), Halo offline-GRPO training (R2: 431 groups / 3,515 completions, 418 steps/epoch, 13.8 min for 2 epochs), and all base/R1/R2 evals (~$22 total credit); firecrawl: v2/scrape crawled 20/20 live production API/webhook doc pages (1,521,857 markdown chars, 20 credits total) across 6 train ecosystems (Stripe, GitHub, Cloudflare, Slack, Twilio, Discord) and 4 strictly held-out eval ecosystems (GitLab, PagerDuty, Linear, Datadog) with SHA-256 provenance manifest; nebius: 264 R1 contrast completions via openai/gpt-oss-120b (105,327 prompt + 167,997 completion tokens, 99.24% pass rate, 62.7s); baseten: 149 R2 contrast completions via openai/gpt-oss-120b FP4 on inference.baseten.co/v1 (103,049 prompt + 177,216 completion tokens, 87.25% pass rate, ~$0.18 total incl. smoke); white-circle: live events.check_many scoring of all R1 (1,318 unique calls, 2,636 events) and R2 Firecrawl (779 unique calls, 1,558 events) completions (4,194 live events total, 0 no-verdicts, 0 flagged) combined as R = 0.8 * R_verifier + 0.2 * R_wc."
   url: ""
   video: ""
 
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/ft-gpt-oss.html"
 artifacts:
 - competition/artifacts/ossc_base.json
 - competition/artifacts/ossc_trained.json

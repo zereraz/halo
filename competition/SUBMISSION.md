@@ -63,4 +63,4 @@ While R2 lifted unseen `real_web_eval` overall (`0.3667 -> 0.5667`, `schema_ok 1
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
