@@ -29,10 +29,10 @@ Joint pass (strict raw JSON, exact deterministic FSM schema, BFS reachability & 
 ## How to reproduce
 
 ```bash
-python -m competition.ft_inkling_flow.gen eval --model zereraz/inklingflow-mini --start 2000 --blocks 3 --n 40 --out inkling_eval.json
+python -m competition.ft_inkling_flow.gen eval --model zereraz/inklingflow-mini --start 2000 --blocks 3 --n 40 --out /tmp/inkling_eval.json
 ```
 
-Runs on 1 GPU with room for 53 GB BF16 weights (~5 min on Modal 1x B200; `Generator` auto-detects and merges the PEFT LoRA adapter). Pass `--start 9999 --blocks 1 --n 40` for fresh uncontaminated tasks, or run `python -m competition.ft_inkling_flow.real_general_eval --model zereraz/inklingflow-mini --n 100 --seed 0 --out general.json` for GSM8K/MMLU. Training: `gen.py rollouts`, `enrich_r3.py`, then `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_inkling_flow/configs/offline_grpo.yaml --report_to=none` (84 min on 1x B200).
+Runs on 1 GPU with room for 53 GB BF16 weights (~5 min on Modal 1x B200; `Generator` auto-detects and merges the PEFT LoRA adapter). Pass `--start 9999 --blocks 1 --n 40` for fresh uncontaminated tasks, or run `python -m competition.ft_inkling_flow.real_general_eval --model zereraz/inklingflow-mini --n 100 --seed 0 --out /tmp/general.json` for GSM8K/MMLU. Training: `gen.py rollouts`, `enrich_r3.py`, then `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_inkling_flow/configs/offline_grpo.yaml --report_to=none` (84 min on 1x B200).
 
 ## What it builds on
 

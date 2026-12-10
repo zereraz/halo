@@ -12,7 +12,7 @@ description: "thinkingmachines/Inkling-2-Mini (rev fcd43a4241eb71e9f56f5f4d4bb12
 base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 run:
-  command: "python -m competition.ft_inkling_flow.gen eval --model zereraz/inklingflow-mini --start 2000 --blocks 3 --n 40 --out inkling_eval.json"
+  command: "python -m competition.ft_inkling_flow.gen eval --model zereraz/inklingflow-mini --start 2000 --blocks 3 --n 40 --out /tmp/inkling_eval.json"
   config: "competition/ft_inkling_flow/configs/offline_grpo.yaml"
   gpus: 1
   hardware: "B200"
@@ -68,14 +68,14 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/zereraz/inklingflow-mini"
   recipe: "competition/ft_inkling_flow/configs/offline_grpo.yaml"
-  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_inkling_flow/configs/offline_grpo.yaml --report_to=none (seed 42)"
+  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_inkling_flow/configs/offline_grpo.yaml --report_to=none --seed=42"
   dataset: "https://huggingface.co/datasets/zereraz/inklingflow-mini-offline-grpo"
   dataset_code: "competition/ft_inkling_flow/enrich_r3.py"
   generated_with:
   - "modal: thinkingmachines/Inkling-2-Mini"
   - "baseten: zai-org/GLM-5.4"
   - "nebius: deepseek-ai/DeepSeek-V4.1-Flash-1017-fast"
-  eval_command: "python -m competition.ft_inkling_flow.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out eval.json"
+  eval_command: "python -m competition.ft_inkling_flow.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out /tmp/eval.json"
   eval_data: "https://huggingface.co/datasets/zereraz/inklingflow-mini-eval"
   post: ""
 
