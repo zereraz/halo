@@ -13,7 +13,7 @@ description: "openai/gpt-oss-20b (loaded via its BF16 mirror unsloth/gpt-oss-20b
 base_commit: "2e91de0e3aab1387d608845ecc3ec119c7924775"
 
 run:
-  command: "python -m competition.ft_gptoss_contract.gen eval --model zereraz/osscontract-20b --start 2000 --blocks 3 --n 40 --out ossc_eval.json"
+  command: "python -m competition.ft_gptoss_contract.gen eval --model zereraz/osscontract-20b --start 2000 --blocks 3 --n 40 --out /tmp/ossc_eval.json"
   config: "competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml"
   gpus: 1
   hardware: "B200"
@@ -75,7 +75,7 @@ optimization:
 finetune:
   checkpoint: "https://huggingface.co/zereraz/osscontract-20b"
   recipe: "competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml"
-  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml --report_to=none (seed 42)"
+  command: "PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml --report_to=none --seed=42"
   dataset: "https://huggingface.co/datasets/zereraz/osscontract-20b-offline-grpo"
   dataset_code: "competition/ft_gptoss_contract/enrich_firecrawl.py"
   generated_with:
@@ -83,7 +83,7 @@ finetune:
   - "firecrawl: v2/scrape (20 production API doc pages, 10 disjoint ecosystems, 1.52M chars)"
   - "nebius: openai/gpt-oss-120b"
   - "baseten: openai/gpt-oss-120b"
-  eval_command: "python -m competition.ft_gptoss_contract.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out eval.json"
+  eval_command: "python -m competition.ft_gptoss_contract.gen eval --model <model> --start 2000 --blocks 3 --n 40 --out /tmp/eval.json"
   eval_data: "https://huggingface.co/datasets/zereraz/osscontract-20b-eval"
   post: ""
 

@@ -44,14 +44,14 @@ Joint pass (valid JSON, exact nested schema keys, 100% derived field match, zero
 
 ```bash
 # 1. Synthetic 3-block eval (120 tasks, ~3 min on 1x B200)
-python -m competition.ft_gptoss_contract.gen eval --model zereraz/osscontract-20b --start 2000 --blocks 3 --n 40 --out ossc_eval.json
+python -m competition.ft_gptoss_contract.gen eval --model zereraz/osscontract-20b --start 2000 --blocks 3 --n 40 --out /tmp/ossc_eval.json
 
 # 2. Firecrawl corpus crawl (20 credits) + unseen 60-task real_web_eval
 python -m competition.ft_gptoss_contract.firecrawl_corpus --out-dir /tmp/firecrawl_ossc_cache --manifest competition/artifacts/firecrawl_corpus_manifest.json
 python -m competition.ft_gptoss_contract.firecrawl_tasks --self-test
 ```
 
-Pass `--start 9999 --blocks 1 --n 40` to `gen eval` for fresh uncontaminated tasks, or run `python -m competition.ft_gptoss_contract.real_general_eval --model zereraz/osscontract-20b --n 100 --seed 0 --out general.json` for GSM8K/MMLU. Full R2 training: `firecrawl_corpus.py`, `modal_firecrawl.py` (rollouts), `enrich_firecrawl.py` (Baseten + White Circle), then `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml --report_to=none` (~7 min/epoch on 1× B200).
+Pass `--start 9999 --blocks 1 --n 40` to `gen eval` for fresh uncontaminated tasks, or run `python -m competition.ft_gptoss_contract.real_general_eval --model zereraz/osscontract-20b --n 100 --seed 0 --out /tmp/general.json` for GSM8K/MMLU. Full R2 training: `firecrawl_corpus.py`, `modal_firecrawl.py` (rollouts), `enrich_firecrawl.py` (Baseten + White Circle), then `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True python scripts/training/grpo/offline.py competition/ft_gptoss_contract/configs/offline_grpo_r2.yaml --report_to=none` (~7 min/epoch on 1× B200).
 
 ## What it builds on
 
