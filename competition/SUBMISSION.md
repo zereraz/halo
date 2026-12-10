@@ -53,4 +53,4 @@ The reference EP2 row `gemma4-26b-a4b-sft-ep2` requires NVLink for DeepEP (`huma
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @zereraz, 2026-12-10

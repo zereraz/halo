@@ -22,23 +22,23 @@ result:
   seed: 42
   conditions: "custom 12-point sweep (competition/bench_gemma4_1gpu.py using Halo's recording.py + judging.py on canonical UltraChat data from compare.py data gemma4-26b-a4b-sft-ep2) on google/gemma-4-26B-A4B-it (rev 4d7ae4984b7db7de8f8457170b3f1a419ee76d52) 1-GPU LoRA r=16 SFT (ep=1, use_grouped_gemm=true, attn_implementation=sdpa -> sdpa_flex_sliding, use_liger_kernel=true, gradient_checkpointing=true, seed=42), 25 steps (steady window steps 6-25), 3 interleaved repeats per side, base 71fadc48426797d70e9f69a90944587dd86d839a, raw geomean 1.3887x (+38.87%) / noise-clamped geomean 1.3887x (+38.87%) over the 9 base-fitting points (9/9 strictly faster outside noise, 0 slowdowns). Capability unlock: seq 32k, batch 1 and seq 32k, largest batch that fits (1) OOM on base (>95.6 GiB) and run on head at 3,788.5 tok/s and 90.17 GiB (3/3 repeats); seq 16k, largest batch that fits (1) equals seq 16k, batch 1 (4,039.8 -> 4,584.5 tok/s). ALL checks pass 9/9 on every base-fitting point: finite_loss, batch_digests, step1_loss, loss_band, loss_mean, update. Peak allocated GiB, base/head: seq 1k, batch 1 50.34/52.89; seq 1k, largest batch that fits (20) 91.84/92.77; seq 2k, batch 1 52.52/62.54; seq 2k, largest batch that fits (10) 91.87/90.80; seq 4k, batch 1 56.91/75.82; seq 4k, largest batch that fits (5) 91.91/88.69; seq 8k, batch 1 65.70/88.50; seq 8k, largest batch that fits (2) 83.23/90.31; seq 16k, batch 1 83.38/89.33; seq 32k, batch 1 OOM/90.17."
   points:
-    - {label: "seq 1k, batch 1", baseline: 1981.5, value: 4399.6}
-    - {label: "seq 1k, largest batch that fits (20)", baseline: 6330.4, value: 6475.9}
-    - {label: "seq 2k, batch 1", baseline: 3418.3, value: 7104.8}
-    - {label: "seq 2k, largest batch that fits (10)", baseline: 6461.1, value: 6555.9}
-    - {label: "seq 4k, batch 1", baseline: 4694.6, value: 8025.4}
-    - {label: "seq 4k, largest batch that fits (5)", baseline: 6157.9, value: 7286.3}
-    - {label: "seq 8k, batch 1", baseline: 4882.3, value: 6514.5}
-    - {label: "seq 8k, largest batch that fits (2)", baseline: 5083.9, value: 6655.0}
-    - {label: "seq 16k, batch 1", baseline: 4039.8, value: 4584.5}
-    - {label: "seq 16k, largest batch that fits (1)", baseline: 4039.8, value: 4584.5}
+  - {label: "seq 1k, batch 1", baseline: 1981.5, value: 4399.6}
+  - {label: "seq 1k, largest batch that fits (20)", baseline: 6330.4, value: 6475.9}
+  - {label: "seq 2k, batch 1", baseline: 3418.3, value: 7104.8}
+  - {label: "seq 2k, largest batch that fits (10)", baseline: 6461.1, value: 6555.9}
+  - {label: "seq 4k, batch 1", baseline: 4694.6, value: 8025.4}
+  - {label: "seq 4k, largest batch that fits (5)", baseline: 6157.9, value: 7286.3}
+  - {label: "seq 8k, batch 1", baseline: 4882.3, value: 6514.5}
+  - {label: "seq 8k, largest batch that fits (2)", baseline: 5083.9, value: 6655.0}
+  - {label: "seq 16k, batch 1", baseline: 4039.8, value: 4584.5}
+  - {label: "seq 16k, largest batch that fits (1)", baseline: 4039.8, value: 4584.5}
 
 optimization:
   category: "sft-step-time"
   dataset: "HuggingFaceH4/ultrachat_200k"
   subset: "train_sft"
   dataset_reason: "Uses HuggingFaceH4/ultrachat_200k (train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a), the exact canonical dataset built by scripts/benchmarks/reference/compare.py data gemma4-26b-a4b-sft-ep2."
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 finetune:
   checkpoint: ""
@@ -56,13 +56,14 @@ partner:
   url: ""
   video: ""
 
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/opt-gemma.html"
 artifacts: ["competition/artifacts/opt_gemma4_wave3.json"]
 agents:
-  - {name: "Antigravity", model: "Gemini 3 Pro"}
+- {name: "Antigravity", model: "Gemini 3 Pro"}
 notes: "Measured on AWS EC2 g7e.24xlarge (GPU 0 pinned to 24 vCPUs --cpuset-cpus=0-23, 1x NVIDIA RTX PRO 6000 Blackwell 96 GB, halo:blackwell-1.3.0). Result artifact records head_commit d42df6effe77b2d39267efb40497f6dee0eed994 from the GPU clone; this branch carries the identical 10-file halo/ patch."
 limitations: "The reference EP2 row gemma4-26b-a4b-sft-ep2 requires NVLink for DeepEP (human-docs/supported-matrix.md:29); on PCIe-connected RTX PRO 6000 (g7e.24xlarge, PIX topology), DeepEP crashes in combine on base 71fadc48, so we benchmark 1-GPU EP1 LoRA SFT per README.md:109 using Halo's recording.py and judging.py."
 extra: {model: "google/gemma-4-26B-A4B-it", benchmark_script: "competition/bench_gemma4_1gpu.py"}
