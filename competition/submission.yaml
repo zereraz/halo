@@ -32,18 +32,18 @@ result:
   seed: 42
   conditions: "custom 12-point sweep on openai/gpt-oss-20b (rev 6cee5e81ee83917806bbde320786a8fb61efebee) 1-GPU LoRA r=16 SFT (ep=1, use_grouped_gemm=true, attn_implementation=flash_attention_2, gradient_checkpointing=true, seed=42), 20 steps, one discarded warm-up launch per side, 3 interleaved repeats per side, base 2e91de0e3aab1387d608845ecc3ec119c7924775, gain 1.6516 (+65.16%, +0.0705x over Wave 4's 1.5811x, +0.1264x over Wave 3's 1.5252x, +0.1645x over Wave 2's 1.4871x, and +0.2854x over Wave 1's 1.3662x): geometric mean over all 11 distinct (12 required) points, all 11 outside noise, 0 slowdowns. Checks passed on every repeat: finite_loss, step1_loss, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 40.3/42.1; seq 1k, largest batch that fits (42) 93.5/90.5; seq 2k, batch 1 41.6/45.1; seq 2k, largest batch that fits (21) 93.5/90.5; seq 4k, batch 1 44.2/50.4; seq 4k, largest batch that fits (10) 90.9/92.2; seq 8k, batch 1 49.4/60.9; seq 8k, largest batch that fits (5) 90.9/92.2; seq 16k, batch 1 59.8/82.0; seq 16k, largest batch that fits (2) 80.5/91.5; seq 32k, batch 1 80.5/91.5; seq 32k, largest batch that fits (1) 80.5/91.5."
   points:
-    - {label: "seq 1k, batch 1", baseline: 3325.7, value: 8456.4}
-    - {label: "seq 1k, largest batch that fits (42)", baseline: 10736.1, value: 14974.4}
-    - {label: "seq 2k, batch 1", baseline: 5789.2, value: 14561.1}
-    - {label: "seq 2k, largest batch that fits (21)", baseline: 10591.1, value: 14726.1}
-    - {label: "seq 4k, batch 1", baseline: 8453.4, value: 16564.4}
-    - {label: "seq 4k, largest batch that fits (10)", baseline: 10337.2, value: 14392.8}
-    - {label: "seq 8k, batch 1", baseline: 9256.9, value: 16301.7}
-    - {label: "seq 8k, largest batch that fits (5)", baseline: 9870.6, value: 13526.1}
-    - {label: "seq 16k, batch 1", baseline: 8836.2, value: 14580.0}
-    - {label: "seq 16k, largest batch that fits (2)", baseline: 9002.0, value: 12518.3}
-    - {label: "seq 32k, batch 1", baseline: 7688.3, value: 10231.7}
-    - {label: "seq 32k, largest batch that fits (1)", baseline: 7688.3, value: 10231.7}
+  - {label: "seq 1k, batch 1", baseline: 3325.7, value: 8456.4}
+  - {label: "seq 1k, largest batch that fits (42)", baseline: 10736.1, value: 14974.4}
+  - {label: "seq 2k, batch 1", baseline: 5789.2, value: 14561.1}
+  - {label: "seq 2k, largest batch that fits (21)", baseline: 10591.1, value: 14726.1}
+  - {label: "seq 4k, batch 1", baseline: 8453.4, value: 16564.4}
+  - {label: "seq 4k, largest batch that fits (10)", baseline: 10337.2, value: 14392.8}
+  - {label: "seq 8k, batch 1", baseline: 9256.9, value: 16301.7}
+  - {label: "seq 8k, largest batch that fits (5)", baseline: 9870.6, value: 13526.1}
+  - {label: "seq 16k, batch 1", baseline: 8836.2, value: 14580.0}
+  - {label: "seq 16k, largest batch that fits (2)", baseline: 9002.0, value: 12518.3}
+  - {label: "seq 32k, batch 1", baseline: 7688.3, value: 10231.7}
+  - {label: "seq 32k, largest batch that fits (1)", baseline: 7688.3, value: 10231.7}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -53,7 +53,7 @@ optimization:
   dataset: "HuggingFaceH4/ultrachat_200k"
   subset: "train_sft"
   dataset_reason: "Uses HuggingFaceH4/ultrachat_200k (train_sft, revision 8049631c405ae6576f93f445c6b8166f76f5505a), the same canonical dataset as Halo's gpt-oss-20b SFT recipes and reference rows, built via scripts/benchmarks/reference/canonical.py."
-  post: ""
+  post: "https://x.com/hqenyx/status/2131119545436061958"
 
 # ------------------------------------------------------------------------------------------------------------
 # 5. Post-training tracks                                                                         (ft-* only)
@@ -80,13 +80,14 @@ partner:
 # ------------------------------------------------------------------------------------------------------------
 # 7. Which submission is judged, and the rest                                                   (every track)
 # ------------------------------------------------------------------------------------------------------------
-final_review: false
-trajectories: []
+final_review: true
+trajectories:
+- https://huggingface.co/datasets/zereraz/halo-competition-trajectories/resolve/main/trajectories.tar.gz
 builds_on: []
-writeup: "TODO_PUBLIC_WRITEUP_URL"
+writeup: "https://zereraz-halo-competition-writeups.static.hf.space/opt-gpt-oss.html"
 artifacts: ["competition/artifacts/opt_gpt_oss_wave5.json"]
 agents:
-  - {name: "Antigravity", model: "Gemini 3 Pro, Gemini 4"}
+- {name: "Antigravity", model: "Gemini 3 Pro, Gemini 4"}
 notes: "Measured on 1x RTX PRO 6000 (GPU 3, CPUs 72-95) with 3 interleaved repeats per side across all 12 required points (11 distinct). Supersedes Wave 4 (1.5811x), Wave 3 (1.5252x), Wave 2 (1.4871x), and Wave 1 (1.3662x) with 1.6516x geomean (11/11 outside noise, 0 slowdowns). run.command invokes scripts/training/sft.py with examples/sft/gptoss/gptoss-20b-multinode-ep.yaml (both present on base_commit 2e91de0e) and finishes in ~3 minutes."
 limitations: "Measured on 1x RTX PRO 6000 (SM120) with ep=1 LoRA SFT because g7e.24xlarge connects GPUs over PCIe PIX rather than NVLink (DeepEP EP2 requires NVLink per human-docs/supported-matrix.md:29). Selective GC and fused LoRA apply only on world_size == 1; fused bias epilogue, packed [gate|up], and mat_a save skip apply only when expert weights/biases are frozen (LoRA)."
 extra: {model: "openai/gpt-oss-20b"}

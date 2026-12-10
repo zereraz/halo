@@ -58,4 +58,4 @@ Measured on 1x RTX PRO 6000 (SM120) with `ep=1` LoRA SFT because `g7e.24xlarge` 
 
 ## Acknowledgment
 
-- Rules read and accepted by: <!-- to be filled by the team lead -->
+- Rules read and accepted by: @zereraz, 2026-12-10
